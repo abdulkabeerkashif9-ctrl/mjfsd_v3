@@ -24,6 +24,56 @@ def section(title, columns, rows, note="", totals=True):
 	}
 
 
+def color_map():
+	"""{colour name: css colour} from the Color doctype (for the colour dots)."""
+	try:
+		if frappe.db.exists("DocType", "Color") and frappe.get_meta("Color").has_field("color"):
+			return {r.name: r.color for r in q("select name, color from `tabColor` where ifnull(color, '') != ''")}
+	except Exception:
+		pass
+	return {}
+
+
+def _uniq(values, limit=3):
+	out = []
+	for v in values:
+		if v and v not in out:
+			out.append(v)
+	return out[:limit] + (["+%d" % (len(out) - limit)] if len(out) > limit else [])
+
+
+def build_steps(ordered_ab, yarn_rows, wc_rows, sizing_rows, weave_rows, dye, cut_rows, woven, dyed, hemmed, finished, cartons, delivered):
+	"""The pipeline as a handful of steps (icon, main figure, parties, progress 0-1, state)."""
+	def state(value, progress):
+		if not value:
+			return "idle"
+		return "done" if progress is not None and progress >= 0.99 else "active"
+
+	def ratio(a, b):
+		return min(1.0, flt(a) / flt(b)) if flt(b) else None
+
+	yarn_in = sum(flt(r["received"]) for r in yarn_rows)
+	yarn_plan = sum(flt(r["qty"]) for r in yarn_rows if r["source"] == "Purchase Order")
+	yarn_po_recv = sum(flt(r["received"]) for r in yarn_rows if r["source"] == "Purchase Order")
+	size_prog = sum(flt(r["meters"]) for r in sizing_rows if r["kind"] == "Sizing Program")
+	size_rec = sum(flt(r["meters"]) for r in sizing_rows if r["kind"] != "Sizing Program")
+	contract_qty = sum(flt(r["qty"]) for r in wc_rows)
+	dyed_sent = sum(v["sent"] for v in dye.values())
+	steps = [
+		{"key": "yarn", "label": "Yarn", "icon": "🧶", "value": r3(yarn_in), "unit": "lbs", "parties": _uniq([r["party"] for r in yarn_rows]), "progress": ratio(yarn_po_recv, yarn_plan) if yarn_plan else None},
+		{"key": "contract", "label": "Weaving Contracts", "icon": "📝", "value": len(wc_rows), "unit": "contracts", "parties": _uniq([r["weaver"] for r in wc_rows]), "progress": ratio(contract_qty, ordered_ab)},
+		{"key": "sizing", "label": "Sizing & Beams", "icon": "📐", "value": r3(size_rec), "unit": "m beams", "parties": _uniq([r["party"] for r in sizing_rows]), "progress": ratio(size_rec, size_prog)},
+		{"key": "weaving", "label": "Weaving", "icon": "🏭", "value": r3(woven), "unit": "pcs", "parties": _uniq([r["weaver"] for r in weave_rows]), "progress": ratio(woven, ordered_ab), "note": "%d loom(s)" % len({r["loom"] for r in weave_rows if r["loom"]})},
+		{"key": "dyeing", "label": "Dyeing", "icon": "🎨", "value": r3(dyed), "unit": "pcs", "parties": _uniq([k[0] for k in dye]), "progress": ratio(dyed, ordered_ab), "note": "%s sent" % r3(dyed_sent)},
+		{"key": "cutting", "label": "Cutting & Hemming", "icon": "✂️", "value": r3(hemmed), "unit": "pcs", "parties": _uniq([r["party"] for r in cut_rows if r["stage"] == "Long hemming"]), "progress": ratio(hemmed, ordered_ab)},
+		{"key": "finishing", "label": "Stitching & Packing", "icon": "📦", "value": r3(finished), "unit": "pcs", "parties": _uniq([r["party"] for r in cut_rows if r["stage"].startswith("Stitching")]), "progress": ratio(finished, ordered_ab), "note": "%s cartons" % r3(cartons)},
+		{"key": "delivery", "label": "Delivered", "icon": "🚚", "value": r3(delivered), "unit": "pcs", "parties": [], "progress": ratio(delivered, ordered_ab)},
+	]
+	for st in steps:
+		st["state"] = state(st["value"], st["progress"])
+	return steps
+
+
 # ───────────────────────────── one Sales Order ─────────────────────────────
 @frappe.whitelist()
 def get_order_tracking(sales_order):
@@ -217,7 +267,10 @@ def get_order_tracking(sales_order):
 		{"label": "Delivered", "value": r3(delivered), "unit": "pcs"},
 	]
 	events.sort(key=lambda e: e["date"])
+	steps = build_steps(ordered_ab, yarn_rows, wc_rows, sizing_rows, weave_rows, dye, cut_rows, woven, dyed, hemmed, finished, cartons, delivered)
 	return {
+		"colors": color_map(),
+		"steps": steps,
 		"order": {"name": so.name, "customer": so.customer_name or so.customer, "delivery_date": str(so.delivery_date or ""), "order_date": str(so.transaction_date or ""),
 			"status": so.status, "ordered": r3(ordered), "ordered_ab": r3(ordered_ab), "cartons": r3(cartons), "yarn_received": r3(yarn_in)},
 		"funnel": funnel,
@@ -294,4 +347,4 @@ def get_day_report(from_date, to_date=None):
 		{"label": "Finished / packed", "value": tot([p for p in pack if p["stage"].startswith("Stitching")], "pcs"), "unit": "pcs"},
 		{"label": "Cartons", "value": tot([p for p in pack if p["stage"].startswith("Stitching")], "ctn"), "unit": "ctn"},
 	]
-	return {"from": str(from_date), "to": str(to_date), "kpis": kpis, "sections": sections}
+	return {"from": str(from_date), "to": str(to_date), "kpis": kpis, "sections": sections, "colors": color_map()}
