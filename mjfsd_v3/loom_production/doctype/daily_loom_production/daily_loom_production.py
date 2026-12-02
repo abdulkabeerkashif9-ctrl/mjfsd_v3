@@ -106,6 +106,9 @@ class DailyLoomProduction(Document):
 				row.set(f"has_{key}", value)
 
 			row.finish_qty = flt(row.a_qty) + flt(row.b_qty) + flt(row.c_qty) + flt(row.cut_pcs_qty)
+			# Weight (Kg) of the roll defaults to the scale weight entered on the row
+			if not flt(row.weight_kg) and flt(row.total_greige_weight_scale):
+				row.weight_kg = flt(row.total_greige_weight_scale)
 			if commercial:
 				row.greige_weight = get_greige_weight(weaving_contract=row.weaving_contract)
 			elif row.sales_order and row.item:

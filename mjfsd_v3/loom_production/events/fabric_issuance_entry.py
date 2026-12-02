@@ -109,7 +109,8 @@ def create_fabric_issuance_entry_from_dyeing_contract(dyeing_contract):
 # ───────────────────────────── Fetch Rolls ─────────────────────────────
 DLP_ROLLS = """
 	select dlpi.name as source_name, dlpi.parent as parent_doc, dlpi.roll_number as roll_no,
-	       dlpi.finish_qty as pcs, dlpi.weight_kg as weight_kg
+	       dlpi.finish_qty as pcs,
+	       if(ifnull(dlpi.weight_kg, 0) > 0, dlpi.weight_kg, ifnull(dlpi.total_greige_weight_scale, 0)) as weight_kg
 	from `tabDaily Loom Production Item` dlpi
 	inner join `tabDaily Loom Production` d on d.name = dlpi.parent and dlpi.parenttype = 'Daily Loom Production'
 	where d.docstatus = 1 and dlpi.item = %(item)s and ifnull(dlpi.roll_number, '') != ''
@@ -231,6 +232,13 @@ def validate_entry(doc):
 
 def validate_before_submit(doc):
 	for row in doc.items:
+		missing = [r.roll_no for r in _rolls_of(doc, row.get("row_key")) if flt(r.weight_kg) <= 0]
+		if missing:
+			frappe.throw(
+				_("Row {0} ({1}): these rolls have no weight: {2}. Enter the weight on their Daily Loom Production (Weight (Kg) or Total Greige Weight (Scale)) / Weaving Receipt, then pick the rolls again.").format(
+					row.idx, row.item_code, ", ".join(missing[:15]) + (" ..." if len(missing) > 15 else "")
+				)
+			)
 		if not row.get("greige_batch"):
 			frappe.throw(_("Row {0} ({1}): Greige Batch is required.").format(row.idx, row.item_code))
 		if not _rolls_of(doc, row.row_key):
