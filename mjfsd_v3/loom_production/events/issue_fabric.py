@@ -324,14 +324,14 @@ def _recompute_dyeing_contract_issue_totals(dc_name):
 
 
 def validate_gate_pass_rows(doc, method=None):
-	"""Stock Entry validate hook: a row issued against a Dyeing Contract (Gate
-	Pass / Issue Fabric) must carry its No. of Rolls and Weight."""
+	"""Stock Entry validate hook: a row issued against a Dyeing Contract must carry its No. of Rolls, and its Weight too -
+	except on the entry a Fabric Issuance Entry makes: there the weight is whatever the picked rolls carry (roll weights are
+	often not recorded when the rolls are produced), so only the rolls are required."""
+	from_fie = bool(doc.get("custom_fabric_issuance_entry"))
 	for row in doc.get("items") or []:
-		if row.get("custom_dyeing_contract_item") and not (
-			flt(row.get("custom_no_of_rolls")) and flt(row.get("custom_weight_kgs"))
-		):
-			frappe.throw(
-				_("Row {0} ({1}): No. of Rolls and Weight are required on a Dyeing Gate Pass.").format(
-					row.idx, row.item_code
-				)
-			)
+		if not row.get("custom_dyeing_contract_item"):
+			continue
+		if not flt(row.get("custom_no_of_rolls")):
+			frappe.throw(_("Row {0} ({1}): No. of Rolls is required on a Dyeing Gate Pass.").format(row.idx, row.item_code))
+		if not from_fie and not flt(row.get("custom_weight_kgs")):
+			frappe.throw(_("Row {0} ({1}): Weight is required on a Dyeing Gate Pass.").format(row.idx, row.item_code))
