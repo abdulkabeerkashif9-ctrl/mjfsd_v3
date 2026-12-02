@@ -2,7 +2,10 @@ from emadi_v3.hooks import doc_events
 from . import __version__ as app_version
 
 # Custom HTML Blocks shipped with the app (Sales Order Pipeline) are created / refreshed after every migrate
-after_migrate = ["mjfsd_v3.loom_production.blocks.install_blocks.sync"]
+after_migrate = [
+	"mjfsd_v3.loom_production.blocks.install_blocks.sync",
+	"mjfsd_v3.loom_production.events.sales_order_ta.seed_defaults",
+]
 
 app_name = "mjfsd_v3"
 app_title = "MJFSD V3"

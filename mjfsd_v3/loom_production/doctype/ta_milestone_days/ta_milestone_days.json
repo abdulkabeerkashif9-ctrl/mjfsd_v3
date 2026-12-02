@@ -1,0 +1,39 @@
+{
+ "actions": [],
+ "creation": "2026-12-03 10:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "index_web_pages_for_search": 1,
+ "istable": 1,
+ "editable_grid": 1,
+ "links": [],
+ "modified": "2026-12-03 10:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Loom Production",
+ "name": "TA Milestone Days",
+ "owner": "Administrator",
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "fields": [
+  {
+   "fieldname": "milestone",
+   "fieldtype": "Select",
+   "label": "Milestone",
+   "options": "Yarn Procured\nWeaving Contract Created\nSizing Planned\nBeam Received\nTowel Produced\nSent to Dyeing\nDyed Fabric Received\nStitching & Finishing\nDelivered",
+   "in_list_view": 1,
+   "reqd": 1
+  },
+  {
+   "fieldname": "days_before_delivery",
+   "fieldtype": "Int",
+   "label": "Days Before Delivery Date",
+   "in_list_view": 1,
+   "description": "Planned date = the order's Delivery Date minus these days (used when no planned date exists in a document)."
+  }
+ ],
+ "field_order": [
+  "milestone",
+  "days_before_delivery"
+ ]
+}
