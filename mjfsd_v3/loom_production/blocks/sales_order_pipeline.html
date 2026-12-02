@@ -1,13 +1,27 @@
 <div class="sop">
   <div class="sop-head">
     <div>
-      <div class="sop-title">Sales Order Pipeline</div>
+      <div class="sop-title">Sales Order Calendar</div>
       <div class="sop-sub" id="sop-sub">Loading…</div>
     </div>
-    <button class="sop-btn" id="sop-refresh" type="button">Refresh</button>
+    <div class="sop-tools">
+      <div class="sop-seg" id="sop-basis"><button data-b="delivery_date" class="on" type="button">Delivery date</button><button data-b="order_date" type="button">Order date</button></div>
+      <div class="sop-seg" id="sop-view"><button data-v="calendar" class="on" type="button">Calendar</button><button data-v="chart" type="button">Chart</button></div>
+      <button class="sop-btn" id="sop-refresh" type="button">Refresh</button>
+    </div>
   </div>
   <div class="sop-kpis" id="sop-kpis"></div>
-  <div class="sop-chart" id="sop-chart"></div>
+  <div class="sop-legend" id="sop-legend"></div>
+  <div id="sop-calendar">
+    <div class="sop-nav">
+      <button class="sop-btn" id="sop-prev" type="button">&#8249;</button>
+      <div class="sop-month" id="sop-month"></div>
+      <button class="sop-btn" id="sop-next" type="button">&#8250;</button>
+      <button class="sop-btn" id="sop-today" type="button">Today</button>
+    </div>
+    <div class="sop-grid" id="sop-grid"></div>
+  </div>
+  <div class="sop-chart" id="sop-chart" hidden></div>
   <div class="sop-tip" id="sop-tip" hidden></div>
   <div class="sop-list" id="sop-list" hidden></div>
 </div>

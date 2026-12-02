@@ -158,6 +158,7 @@ def get_pipeline(customer=None, from_date=None, to_date=None, include_closed=0):
 				"name": so.name,
 				"customer": so.customer_name or so.customer,
 				"delivery_date": str(so.delivery_date or ""),
+				"order_date": str(so.transaction_date or ""),
 				"qty": flt(so.total_qty),
 				"stage": i,
 				"stage_name": STAGES[i],
