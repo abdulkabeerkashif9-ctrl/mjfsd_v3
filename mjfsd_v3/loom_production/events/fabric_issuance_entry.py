@@ -83,6 +83,29 @@ def get_items_from_dyeing_contracts(contracts):
 	return out
 
 
+@frappe.whitelist()
+def create_fabric_issuance_entry_from_dyeing_contract(dyeing_contract):
+	"""Dyeing Contract > "Issue Fabric": an unsaved Fabric Issuance Entry with this contract's rows (Supplier, warehouses from
+	Emadi Settings); the user then picks the rolls of each row with Fetch Rolls and submits."""
+	rows = get_items_from_dyeing_contracts([dyeing_contract])
+	if not rows:
+		frappe.throw(_("{0} has no items to issue.").format(dyeing_contract))
+	from mjfsd_v3.loom_production.warehouse_defaults import fill_empty
+
+	fie = frappe.new_doc("Fabric Issuance Entry")
+	fie.supplier = rows[0].get("supplier")
+	fill_empty(fie, {"greige_warehouse": "dyeing_source_warehouse", "supplier_warehouse": "dyeing_target_warehouse"})
+	keys = (
+		"item_code", "color", "type", "qty", "finish_weight", "greige_weight", "sales_order", "towel_costing_sheet",
+		"greige_batch", "weaving_contract", "dyeing_contract", "dyeing_contract_item",
+	)
+	for r in rows:
+		line = {k: r.get(k) for k in keys if r.get(k) is not None}
+		line["row_key"] = frappe.generate_hash(length=10)
+		fie.append("items", line)
+	return fie
+
+
 # ───────────────────────────── Fetch Rolls ─────────────────────────────
 DLP_ROLLS = """
 	select dlpi.name as source_name, dlpi.parent as parent_doc, dlpi.roll_number as roll_no,

@@ -9,6 +9,8 @@ frappe.ui.form.on("Dyeing Contract", {
 			// Receipt" button, reusing Dyeing Receipt's existing
 			// Get-Items-From-Dyeing-Contract row-building logic so both
 			// paths stay consistent.
+			// Issue Fabric: a Fabric Issuance Entry prefilled with this contract's rows (pick the rolls there, then submit)
+			frm.add_custom_button(__("Issue Fabric"), () => issue_fabric(frm)).addClass("btn-primary");
 			frm.add_custom_button(__("Create Dyeing Receipt"), () => create_dyeing_receipt(frm));
 			// Self-heals Issued Qty/Rolls/Weight from a live query against
 			// actually-submitted Stock Entries every time this form loads
@@ -110,6 +112,22 @@ function create_dyeing_receipt(frm) {
 		freeze: true,
 		callback: (r) => {
 			if (!r.message) return;
+			frappe.model.sync(r.message);
+			frappe.set_route("Form", r.message.doctype, r.message.name);
+		}
+	});
+}
+
+
+function issue_fabric(frm) {
+	frappe.call({
+		method: "mjfsd_v3.loom_production.events.fabric_issuance_entry.create_fabric_issuance_entry_from_dyeing_contract",
+		args: { dyeing_contract: frm.doc.name },
+		freeze: true,
+		callback: (r) => {
+			if (!r.message) {
+				return;
+			}
 			frappe.model.sync(r.message);
 			frappe.set_route("Form", r.message.doctype, r.message.name);
 		}
