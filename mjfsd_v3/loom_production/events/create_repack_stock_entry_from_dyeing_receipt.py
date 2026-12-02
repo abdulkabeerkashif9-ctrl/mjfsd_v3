@@ -269,12 +269,17 @@ def _validate_against_issued_balance(dr):
 					"Rolls (Issued) against this Dyeing Contract row."
 				).format(dci.item, dci.color, new_rolls_received, dci.rolls_issued)
 			)
+		# Weight: "Weight Issued" on the Dyeing Contract is the theoretical weight (pcs x TCS finish weight, in LBS) and dyed
+		# fabric normally weighs a little more than it was sent (dye pick-up), so this is a warning, not a stop. Pcs and
+		# Rolls above remain hard limits.
 		if new_weight_received - flt(dci.weight_issued_kg) > 0.0001:
-			frappe.throw(
+			frappe.msgprint(
 				_(
-					"Item {0} / Color {1}: Weight (kg) (Received) would total {2} kg, more than "
-					"the {3} kg issued against this Dyeing Contract row."
-				).format(dci.item, dci.color, new_weight_received, dci.weight_issued_kg)
+					"Item {0} / Color {1}: Actual Weight would total {2} LBS, more than the {3} LBS expected for the "
+					"issued pieces (pieces x finish weight). Saved anyway - check the scale weight if this is not dye pick-up."
+				).format(dci.item, dci.color, round(new_weight_received, 3), round(flt(dci.weight_issued_kg), 3)),
+				alert=True,
+				indicator="orange",
 			)
 
 
