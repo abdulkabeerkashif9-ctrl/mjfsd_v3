@@ -9,6 +9,7 @@ HERE = Path(__file__).parent
 
 BLOCKS = {
 	"Sales Order Pipeline": "sales_order_pipeline",
+	"Operations Hub": "operations_hub",
 }
 
 
