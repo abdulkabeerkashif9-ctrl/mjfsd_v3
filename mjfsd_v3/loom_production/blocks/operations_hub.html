@@ -1,16 +1,9 @@
 <div class="oh">
   <div class="oh-top">
-    <div>
-      <div class="oh-title">Operations Hub</div>
-      <div class="oh-sub" id="oh-sub">Loading…</div>
-    </div>
-    <div class="oh-search"><span>🔎</span><input id="oh-q" type="search" placeholder="Search doctypes, reports, pages…  ( press / )" autocomplete="off"><kbd>/</kbd></div>
+    <div class="oh-ttl"><div class="oh-title">Operations Hub</div><div class="oh-sub" id="oh-sub">Loading…</div></div>
+    <div class="oh-pages" id="oh-pages"></div>
+    <div class="oh-search"><span>🔎</span><input id="oh-q" type="search" placeholder="Search…  ( / )" autocomplete="off"><button id="oh-refresh" type="button" title="Refresh counts">⟳</button></div>
   </div>
-  <div class="oh-tabs" id="oh-tabs">
-    <button data-t="all" class="on" type="button">Everything</button><button data-t="doctypes" type="button">Doctypes</button>
-    <button data-t="reports" type="button">Reports</button><button data-t="pages" type="button">Pages</button><button data-t="favs" type="button">⭐ Favourites</button>
-    <button class="oh-refresh" id="oh-refresh" type="button">Refresh</button>
-  </div>
-  <div id="oh-pages"></div>
-  <div id="oh-body"></div>
+  <div class="oh-grid" id="oh-grid"></div>
+  <div class="oh-over" id="oh-over" hidden><div class="oh-over-box"><div class="oh-over-h"><b id="oh-over-t"></b><button id="oh-over-x" type="button">✕</button></div><div class="oh-over-b" id="oh-over-b"></div></div></div>
 </div>
