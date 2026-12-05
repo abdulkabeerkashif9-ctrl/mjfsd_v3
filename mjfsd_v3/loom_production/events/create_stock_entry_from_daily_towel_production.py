@@ -185,6 +185,35 @@ def _get_weaving_contract(sales_order, sales_order_item_name):
 	)
 
 
+def _per_beam_figures(receipt, beam_item=None, yarn_item=None):
+	"""A Sizing Receipt that carries a Pile AND a Ground beam (Yarn rows) has header totals (lbs, length, cost) that
+	mix both beams, so lbs per meter / rate taken from the header are wrong for each of them. Use only the Yarn rows
+	of the beam item (or yarn item) asked for; receipts without Yarn rows keep their header figures."""
+	if not receipt:
+		return receipt
+	filters = {"parent": receipt.name if receipt.get("name") else receipt.get("parent"), "parenttype": "Sizing Receipt"}
+	if beam_item:
+		filters["beam_item"] = beam_item
+	elif yarn_item:
+		filters["yarn_item"] = yarn_item
+	else:
+		return receipt
+	if not filters["parent"]:
+		return receipt
+	rows = frappe.get_all(
+		"Sizing Receipt Yarn", filters=filters, fields=["beam_item", "lbs", "beem_length", "final_cost_of_beam"]
+	)
+	if not rows:
+		return receipt
+	receipt = frappe._dict(receipt)
+	receipt.lbs = sum(flt(r.lbs) for r in rows)
+	receipt.length = receipt.beem_length = sum(flt(r.beem_length) for r in rows)
+	receipt.final_cost_of_beam = sum(flt(r.final_cost_of_beam) for r in rows)
+	if rows[0].beam_item:
+		receipt.item = rows[0].beam_item
+	return receipt
+
+
 def _find_sizing_receipt(sales_order, yarn_item, weaving_contract=None):
 	"""Beam-item source lookup for a Pile/Ground raw material. Round 18:
 	prefers narrowing by weaving_contract when one was resolved above,
@@ -218,16 +247,19 @@ def _find_sizing_receipt(sales_order, yarn_item, weaving_contract=None):
 			order_by="creation desc",
 		)
 		if receipt:
-			return receipt
+			return _per_beam_figures(receipt, yarn_item=yarn_item)
 		if not sales_order:
 			return None
 
-	return frappe.db.get_value(
-		"Sizing Receipt",
-		base_filters,
-		fields,
-		as_dict=True,
-		order_by="creation desc",
+	return _per_beam_figures(
+		frappe.db.get_value(
+			"Sizing Receipt",
+			base_filters,
+			fields,
+			as_dict=True,
+			order_by="creation desc",
+		),
+		yarn_item=yarn_item,
 	)
 
 
@@ -512,13 +544,13 @@ def _beam_receipt(batch_name):
 		frappe.db.get_value(
 			"Sizing Receipt",
 			batch.reference_name,
-			["lbs", "length", "target_warehouse", "final_cost_of_beam", "beem_length"],
+			["name", "lbs", "length", "target_warehouse", "final_cost_of_beam", "beem_length"],
 			as_dict=True,
 		)
 		if batch and batch.reference_doctype == "Sizing Receipt"
 		else None
 	)
-	return batch, receipt
+	return batch, _per_beam_figures(receipt, beam_item=batch.item if batch else None)
 
 
 def _beam_meters(lines, receipt, finish_qty):
