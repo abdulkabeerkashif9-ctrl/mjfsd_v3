@@ -28,6 +28,12 @@ class SizingReceipt(Document):
 		# hidden legacy field; a value pointing to an account that does not exist would fail link validation on every save
 		if self.get("waste_account") and not frappe.db.exists("Account", self.waste_account):
 			self.waste_account = None
+		# Source Warehouse is read-only here (and hidden once there are Yarn rows) and is fetched from the Sizing
+		# Program, i.e. the STORES warehouse the yarn was issued FROM. The receipt consumes the yarn the sizer holds, so
+		# Emadi Settings > Sizing Receipt Source Warehouse (e.g. Supplier - AI) must win over that fetched value.
+		default_source = warehouse_defaults.default_warehouse("sizing_receipt_source_warehouse")
+		if default_source:
+			self.source_warehouse = default_source
 		warehouse_defaults.fill_empty(self, {
 			"source_warehouse": "sizing_receipt_source_warehouse",
 			"target_warehouse": "sizing_receipt_target_warehouse",
