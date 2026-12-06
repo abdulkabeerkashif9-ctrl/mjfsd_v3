@@ -40,6 +40,7 @@ def create_long_hemming_from_dyed_fabric_issuance(dyed_fabric_issuance):
 			{
 				"item": row.item,
 				"color": row.color,
+				"roll_no": row.roll_no,
 				"issued_pcs": row.pcs,
 				"issued_weight_kg": row.weight_kg,
 				"sales_order": row.sales_order,

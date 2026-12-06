@@ -6,6 +6,7 @@
  "engine": "InnoDB",
  "field_order": [
   "item",
+  "roll_no",
   "color",
   "issued_pcs",
   "issued_weight_kg",
@@ -25,6 +26,13 @@
    "fieldtype": "Link",
    "label": "Item",
    "options": "Item",
+   "read_only": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "roll_no",
+   "fieldtype": "Data",
+   "label": "Roll#",
    "read_only": 1,
    "in_list_view": 1
   },
@@ -85,14 +93,16 @@
    "fieldtype": "Link",
    "label": "Dyeing Receipt Ref.",
    "options": "Dyeing Receipt",
-   "read_only": 1
+   "read_only": 1,
+   "hidden": 1
   },
   {
    "fieldname": "dyeing_contract",
    "fieldtype": "Link",
    "label": "Dyeing Contract Ref.",
    "options": "Dyeing Contract",
-   "read_only": 1
+   "read_only": 1,
+   "hidden": 1
   },
   {
    "fieldname": "dyed_fabric_issuance_item",
