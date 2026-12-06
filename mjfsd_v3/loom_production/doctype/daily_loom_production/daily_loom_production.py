@@ -170,5 +170,14 @@ class DailyLoomProduction(Document):
 		create_stock_entries(self)
 		create_beam_end_entries(self)
 
+	def before_cancel(self):
+		self.ignore_linked_doctypes = ("Stock Entry",)
+
 	def on_cancel(self):
+		# The Stock Entries made on submit point back at this document (Stock Entry > Daily Towel Production) and its
+		# rows point at them (Stock Entry on the row). Those two links would otherwise block each other: this
+		# document can't be cancelled while its Stock Entries are submitted, and the Stock Entries can't be
+		# cancelled while this document is. Cancelling this document cancels its Stock Entries, so the Stock Entry
+		# link is ignored here.
+		self.ignore_linked_doctypes = ("Stock Entry",)
 		cancel_linked_stock_entries(self)

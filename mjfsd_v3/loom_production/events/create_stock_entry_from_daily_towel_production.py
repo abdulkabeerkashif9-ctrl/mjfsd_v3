@@ -881,3 +881,9 @@ def cancel_linked_stock_entries(doc):
 			se = frappe.get_doc("Stock Entry", row.stock_entry)
 			if se.docstatus == 1:
 				se.cancel()
+	# any other submitted Stock Entry made from this document that no row points to (older documents, a row that was
+	# edited) - otherwise it would keep this document from being cancelled
+	for name in frappe.get_all(
+		"Stock Entry", filters={"custom_daily_towel_production": doc.name, "docstatus": 1}, pluck="name"
+	):
+		frappe.get_doc("Stock Entry", name).cancel()
