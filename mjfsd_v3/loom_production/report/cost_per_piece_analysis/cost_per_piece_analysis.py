@@ -9,7 +9,7 @@ STAGES = [
 	("yarn", "Yarn + Sizing", "woven"),
 	("weaving", "Weaving", "woven"),
 	("dyeing", "Dyeing", "dyed"),
-	("stitch", "Stitching / Hemming", "hemmed"),
+	("stitch", "Long Hemming", "hemmed"),
 ]
 
 
@@ -38,6 +38,9 @@ def execute(filters=None):
 	finish = {(x.parent, x.article): x for x in q(
 		"""select parent, article, uom, finish_weight, dyeing_wastage_percent, weaving_wastage_percet as weaving_wastage_percent, weaving_charges_per_lbs, dyeing_charges_per_lbs,
 			stitching_and_packing_charges_per_lbs, trims_charges from `tabFinish Item Towel Costing`""")}
+	ctot = {(x.parent, x.finish_item): x for x in q(
+		"""select parent, finish_item, yarn_cost_per_pc, wastage_amount, weaving_charges_per_pc, dyeing_charges_per_pc, cutting_charges, stitching_charges, packing_charges,
+			trims_charges, total_cost from `tabTowel Costing Sheet Costing Total`""")}
 	yarn = {}
 	for x in q("select parent, item, sum(cost_per_pc) as v from `tabTowel Costing Sheet Raw Material` group by parent, item"):
 		yarn[(x.parent, x.item)] = flt(x.v)
@@ -56,22 +59,29 @@ def execute(filters=None):
 		if not sheet or sheet not in tcs:
 			notes.setdefault(ln.parent, "No Costing Sheet on the order lines")
 			continue
-		t, fr = tcs[sheet], finish.get((sheet, ln.item_code))
-		if fr and (flt(fr.finish_weight) or flt(fr.weaving_charges_per_lbs) or flt(fr.dyeing_charges_per_lbs)):
+		t, fr, ct = tcs[sheet], finish.get((sheet, ln.item_code)), ctot.get((sheet, ln.item_code))
+		if ct and flt(ct.total_cost):
+			# the sheet's own per-piece Costing Total row for this finish item
+			pc = {"yarn": flt(ct.yarn_cost_per_pc) + flt(ct.wastage_amount), "weaving": flt(ct.weaving_charges_per_pc), "dyeing": flt(ct.dyeing_charges_per_pc),
+				"stitch": flt(ct.cutting_charges), "sp": flt(ct.stitching_charges) + flt(ct.packing_charges), "acc": flt(ct.trims_charges)}
+			pc["total"] = flt(ct.total_cost)
+		elif fr and (flt(fr.finish_weight) or flt(fr.weaving_charges_per_lbs) or flt(fr.dyeing_charges_per_lbs)):
 			lbs = flt(fr.finish_weight) / 12 if fr.uom == "LBS/Dozen" else flt(fr.finish_weight) / 1000 * 2.2046
 			factor = (1 + flt(fr.dyeing_wastage_percent) / 100) * (1 + flt(fr.weaving_wastage_percent) / 100)
 			pc = {"yarn": yarn.get((sheet, ln.item_code), 0.0) * factor, "weaving": flt(fr.weaving_charges_per_lbs) * lbs, "dyeing": flt(fr.dyeing_charges_per_lbs) * lbs,
-				"stitch": flt(fr.stitching_and_packing_charges_per_lbs) * lbs, "acc": flt(fr.trims_charges), "frt": 0.0}
+				"stitch": 0.0, "sp": flt(fr.stitching_and_packing_charges_per_lbs) * lbs, "acc": flt(fr.trims_charges)}
 		elif flt(t.qty):
 			pc = {k: flt(t[f]) / flt(t.qty) for k, f in (("yarn", "yarn_cost_total"), ("weaving", "weaving_oh_cost_total"), ("dyeing", "dyeing_cost_total"),
-				("stitch", "stitching_cost_total"), ("acc", "accessories_cost_total"), ("frt", "clearing_freight_total"))}
+				("sp", "stitching_cost_total"), ("acc", "accessories_cost_total"))}
+			pc["stitch"] = 0.0
 		else:
 			notes[ln.parent] = "Costing Sheet %s has no row for item %s and no Qty on its header" % (sheet, ln.item_code)
 			continue
-		pc["total"] = sum(pc.values())
+		if "total" not in pc:
+			pc["total"] = sum(pc.values())
 		if not pc["total"]:
 			notes[ln.parent] = "Costing Sheet %s has no rates / cost totals for %s" % (sheet, ln.item_code)
-		b = per_piece.setdefault(ln.parent, {"w": 0.0, "yarn": 0.0, "weaving": 0.0, "dyeing": 0.0, "stitch": 0.0, "acc": 0.0, "frt": 0.0, "total": 0.0, "tcs": sheet})
+		b = per_piece.setdefault(ln.parent, {"w": 0.0, "yarn": 0.0, "weaving": 0.0, "dyeing": 0.0, "stitch": 0.0, "sp": 0.0, "acc": 0.0, "total": 0.0, "tcs": sheet})
 		w = flt(ln.qty)
 		b["w"] += w
 		for k, v in pc.items():
@@ -80,7 +90,7 @@ def execute(filters=None):
 	data, tot = [], {k: [0.0, 0.0] for k, _l, _b in STAGES}
 	for r in rows:
 		pp = per_piece.get(r.so)
-		budget_pc = {k: (pp[k] / pp["w"]) if pp and pp["w"] else 0.0 for k in ("yarn", "weaving", "dyeing", "stitch", "acc", "frt", "total")}
+		budget_pc = {k: (pp[k] / pp["w"]) if pp and pp["w"] else 0.0 for k in ("yarn", "weaving", "dyeing", "stitch", "sp", "acc", "total")}
 		row = {"tcs": pp["tcs"] if pp else "", "note": notes.get(r.so, ""), "sales_order": r.so, "customer": r.customer_name, "woven": r.woven, "dyed": r.dyed, "hemmed": r.hemmed, "sales_value": r.value}
 		tot_a = tot_b = 0.0
 		for key, _l, basis in STAGES:
@@ -91,7 +101,7 @@ def execute(filters=None):
 			tot[key][1] += b
 			tot_a += a
 			tot_b += b
-		row.update(acc_bud=budget_pc["acc"] * flt(r.finished), frt_bud=budget_pc["frt"] * flt(r.finished), full_bud=budget_pc["total"] * flt(r.ab), total_act=tot_a, total_bud=tot_b, variance=tot_a - tot_b, variance_pct=pct(tot_a - tot_b, tot_b),
+		row.update(acc_bud=budget_pc["acc"] * flt(r.finished), sp_bud=budget_pc["sp"] * flt(r.finished), full_bud=budget_pc["total"] * flt(r.ab), total_act=tot_a, total_bud=tot_b, variance=tot_a - tot_b, variance_pct=pct(tot_a - tot_b, tot_b),
 			act_pc=(tot_a / r.woven) if r.woven else 0, bud_pc=budget_pc["total"])
 		if tot_a or tot_b:
 			data.append(row)
@@ -109,8 +119,8 @@ def execute(filters=None):
 		columns.append({"label": label + " - Actual", "fieldname": key + "_act", "fieldtype": "Currency", "width": 110})
 		columns.append({"label": label + " - Budget", "fieldname": key + "_bud", "fieldtype": "Currency", "width": 110})
 	columns += [
-		{"label": "Accessories Budget (to date)", "fieldname": "acc_bud", "fieldtype": "Currency", "width": 130},
-		{"label": "Clearing & Freight Budget (to date)", "fieldname": "frt_bud", "fieldtype": "Currency", "width": 140},
+		{"label": "Stitching & Packing Budget (to date)", "fieldname": "sp_bud", "fieldtype": "Currency", "width": 150},
+		{"label": "Trims Budget (to date)", "fieldname": "acc_bud", "fieldtype": "Currency", "width": 130},
 		{"label": "Total Actual", "fieldname": "total_act", "fieldtype": "Currency", "width": 120},
 		{"label": "Total Budget (to date)", "fieldname": "total_bud", "fieldtype": "Currency", "width": 130},
 		{"label": "Variance", "fieldname": "variance", "fieldtype": "Currency", "width": 110},
@@ -136,5 +146,5 @@ def execute(filters=None):
 		{"value": ta - tb, "label": "Variance (+ = over budget)", "datatype": "Currency", "indicator": "Red" if ta > tb else "Green"},
 		{"value": pct(ta - tb, tb), "label": "Variance %", "datatype": "Percent", "indicator": "Red" if ta > tb else "Green"},
 	]
-	msg = "Variance compares the four stages that have actuals (yarn + sizing, weaving, dyeing, stitching/hemming); accessories, freight and the full TCS grand total are budget-only. Weaving actual uses the Unit Price entered on Daily Loom Production; budget is built from each order item's row on its Towel Costing Sheet (yarn cost incl. dyeing + weaving wastage, weaving / dyeing / stitching rates per LBS x finish weight, trims)."
+	msg = "Variance compares the four stages that have actuals (yarn + sizing incl. wastage, weaving, dyeing, long hemming). Stitching & packing and trims are budget-only. Budget = the per-piece Costing Total row of each order item on its Towel Costing Sheet (cutting charges = hemming). Weaving actual uses the Unit Price entered on Daily Loom Production."
 	return columns, data, msg, chart, summary
