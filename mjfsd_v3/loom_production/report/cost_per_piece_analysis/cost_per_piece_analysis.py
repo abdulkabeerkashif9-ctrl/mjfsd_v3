@@ -32,14 +32,32 @@ def execute(filters=None):
 
 	# budget per piece for every order = quantity-weighted Towel Costing Sheet figures of its order lines
 	tcs = {t.name: t for t in q(
-		"""select name, qty, yarn_cost_total, weaving_oh_cost_total, dyeing_cost_total, stitching_cost_total, accessories_cost_total, clearing_freight_total, grand_total_cost
-		from `tabTowel Costing Sheet`""")}
+		"""select name, qty, yarn_cost_total, weaving_oh_cost_total, dyeing_cost_total, stitching_cost_total, accessories_cost_total, clearing_freight_total, grand_total_cost,
+			total_cogs_per_piece from `tabTowel Costing Sheet`""")}
+	# when an order line has no Costing Sheet link, use the sheet stamped on the order's own production documents
+	fallback = {}
+	if names:
+		marks = ", ".join(["%s"] * len(names))
+		for tbl in ("Dyeing Receipt Item", "Weaving Receipt Item", "Fabric Issuance Entry Item"):
+			for x in q("select sales_order as so, towel_costing_sheet as tcs from `tab%s` where sales_order in (%s) and ifnull(towel_costing_sheet, '') != '' group by sales_order, towel_costing_sheet" % (tbl, marks), tuple(names)):
+				fallback.setdefault(x.so, x.tcs)
 	lines = q("select parent, custom_towel_costing_sheet as tcs, qty from `tabSales Order Item` where parent in (%s)" % ", ".join(["%s"] * len(names)), tuple(names)) if names else []
 	per_piece = {}
+	notes = {}
 	for ln in lines:
-		t = tcs.get(ln.tcs)
-		if not t or not flt(t.qty):
+		sheet = ln.tcs or fallback.get(ln.parent)
+		t = tcs.get(sheet)
+		if not sheet:
+			notes.setdefault(ln.parent, "No Costing Sheet on the order lines")
 			continue
+		if not t or not flt(t.qty):
+			notes[ln.parent] = "Costing Sheet %s has no Qty" % sheet
+			continue
+		if not flt(t.grand_total_cost) and not flt(t.total_cogs_per_piece):
+			notes[ln.parent] = "Costing Sheet %s has no cost totals - open it and Save again" % sheet
+		ln.tcs = sheet
+		if not flt(t.grand_total_cost) and flt(t.total_cogs_per_piece):
+			t.grand_total_cost = flt(t.total_cogs_per_piece) * flt(t.qty)
 		b = per_piece.setdefault(ln.parent, {"w": 0.0, "yarn": 0.0, "weaving": 0.0, "dyeing": 0.0, "stitch": 0.0, "acc": 0.0, "frt": 0.0, "total": 0.0, "tcs": ln.tcs})
 		w = flt(ln.qty)
 		b["w"] += w
@@ -50,7 +68,7 @@ def execute(filters=None):
 	for r in rows:
 		pp = per_piece.get(r.so)
 		budget_pc = {k: (pp[k] / pp["w"]) if pp and pp["w"] else 0.0 for k in ("yarn", "weaving", "dyeing", "stitch", "acc", "frt", "total")}
-		row = {"tcs": pp["tcs"] if pp else "", "sales_order": r.so, "customer": r.customer_name, "woven": r.woven, "dyed": r.dyed, "hemmed": r.hemmed, "sales_value": r.value}
+		row = {"tcs": pp["tcs"] if pp else "", "note": notes.get(r.so, ""), "sales_order": r.so, "customer": r.customer_name, "woven": r.woven, "dyed": r.dyed, "hemmed": r.hemmed, "sales_value": r.value}
 		tot_a = tot_b = 0.0
 		for key, _l, basis in STAGES:
 			a = flt(actual[key].get(r.so))
@@ -69,6 +87,7 @@ def execute(filters=None):
 		{"label": "Sales Order", "fieldname": "sales_order", "fieldtype": "Link", "options": "Sales Order", "width": 130},
 		{"label": "Customer", "fieldname": "customer", "fieldtype": "Data", "width": 140},
 		{"label": "Costing Sheet", "fieldname": "tcs", "fieldtype": "Link", "options": "Towel Costing Sheet", "width": 120},
+		{"label": "Budget Note", "fieldname": "note", "fieldtype": "Data", "width": 220},
 		{"label": "Woven Pcs", "fieldname": "woven", "fieldtype": "Float", "width": 90},
 		{"label": "Dyed Pcs", "fieldname": "dyed", "fieldtype": "Float", "width": 90},
 		{"label": "Hemmed Pcs", "fieldname": "hemmed", "fieldtype": "Float", "width": 90},
