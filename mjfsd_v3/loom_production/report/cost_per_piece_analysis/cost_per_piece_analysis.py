@@ -30,10 +30,17 @@ def execute(filters=None):
 	}.items():
 		actual[key] = {k: flt(v.v) for k, v in sum_by(sql, names).items()}
 
-	# budget per piece for every order = quantity-weighted Towel Costing Sheet figures of its order lines
+	# ---- budget per piece, from the Towel Costing Sheet. Preferred: the order item's own Finish Item row (rates per article);
+	# fallback: the sheet header totals / header Qty (only filled when a qty was typed on the sheet).
 	tcs = {t.name: t for t in q(
 		"""select name, qty, yarn_cost_total, weaving_oh_cost_total, dyeing_cost_total, stitching_cost_total, accessories_cost_total, clearing_freight_total, grand_total_cost,
 			total_cogs_per_piece from `tabTowel Costing Sheet`""")}
+	finish = {(x.parent, x.article): x for x in q(
+		"""select parent, article, uom, finish_weight, dyeing_wastage_percent, weaving_wastage_percet as weaving_wastage_percent, weaving_charges_per_lbs, dyeing_charges_per_lbs,
+			stitching_and_packing_charges_per_lbs, trims_charges from `tabFinish Item Towel Costing`""")}
+	yarn = {}
+	for x in q("select parent, item, sum(cost_per_pc) as v from `tabTowel Costing Sheet Raw Material` group by parent, item"):
+		yarn[(x.parent, x.item)] = flt(x.v)
 	# when an order line has no Costing Sheet link, use the sheet stamped on the order's own production documents
 	fallback = {}
 	if names:
@@ -41,28 +48,34 @@ def execute(filters=None):
 		for tbl in ("Dyeing Receipt Item", "Weaving Receipt Item", "Fabric Issuance Entry Item"):
 			for x in q("select sales_order as so, towel_costing_sheet as tcs from `tab%s` where sales_order in (%s) and ifnull(towel_costing_sheet, '') != '' group by sales_order, towel_costing_sheet" % (tbl, marks), tuple(names)):
 				fallback.setdefault(x.so, x.tcs)
-	lines = q("select parent, custom_towel_costing_sheet as tcs, qty from `tabSales Order Item` where parent in (%s)" % ", ".join(["%s"] * len(names)), tuple(names)) if names else []
+	lines = q("select parent, item_code, custom_towel_costing_sheet as tcs, qty from `tabSales Order Item` where parent in (%s)" % ", ".join(["%s"] * len(names)), tuple(names)) if names else []
 	per_piece = {}
 	notes = {}
 	for ln in lines:
 		sheet = ln.tcs or fallback.get(ln.parent)
-		t = tcs.get(sheet)
-		if not sheet:
+		if not sheet or sheet not in tcs:
 			notes.setdefault(ln.parent, "No Costing Sheet on the order lines")
 			continue
-		if not t or not flt(t.qty):
-			notes[ln.parent] = "Costing Sheet %s has no Qty" % sheet
+		t, fr = tcs[sheet], finish.get((sheet, ln.item_code))
+		if fr and (flt(fr.finish_weight) or flt(fr.weaving_charges_per_lbs) or flt(fr.dyeing_charges_per_lbs)):
+			lbs = flt(fr.finish_weight) / 12 if fr.uom == "LBS/Dozen" else flt(fr.finish_weight) / 1000 * 2.2046
+			factor = (1 + flt(fr.dyeing_wastage_percent) / 100) * (1 + flt(fr.weaving_wastage_percent) / 100)
+			pc = {"yarn": yarn.get((sheet, ln.item_code), 0.0) * factor, "weaving": flt(fr.weaving_charges_per_lbs) * lbs, "dyeing": flt(fr.dyeing_charges_per_lbs) * lbs,
+				"stitch": flt(fr.stitching_and_packing_charges_per_lbs) * lbs, "acc": flt(fr.trims_charges), "frt": 0.0}
+		elif flt(t.qty):
+			pc = {k: flt(t[f]) / flt(t.qty) for k, f in (("yarn", "yarn_cost_total"), ("weaving", "weaving_oh_cost_total"), ("dyeing", "dyeing_cost_total"),
+				("stitch", "stitching_cost_total"), ("acc", "accessories_cost_total"), ("frt", "clearing_freight_total"))}
+		else:
+			notes[ln.parent] = "Costing Sheet %s has no row for item %s and no Qty on its header" % (sheet, ln.item_code)
 			continue
-		if not flt(t.grand_total_cost) and not flt(t.total_cogs_per_piece):
-			notes[ln.parent] = "Costing Sheet %s has no cost totals - open it and Save again" % sheet
-		ln.tcs = sheet
-		if not flt(t.grand_total_cost) and flt(t.total_cogs_per_piece):
-			t.grand_total_cost = flt(t.total_cogs_per_piece) * flt(t.qty)
-		b = per_piece.setdefault(ln.parent, {"w": 0.0, "yarn": 0.0, "weaving": 0.0, "dyeing": 0.0, "stitch": 0.0, "acc": 0.0, "frt": 0.0, "total": 0.0, "tcs": ln.tcs})
+		pc["total"] = sum(pc.values())
+		if not pc["total"]:
+			notes[ln.parent] = "Costing Sheet %s has no rates / cost totals for %s" % (sheet, ln.item_code)
+		b = per_piece.setdefault(ln.parent, {"w": 0.0, "yarn": 0.0, "weaving": 0.0, "dyeing": 0.0, "stitch": 0.0, "acc": 0.0, "frt": 0.0, "total": 0.0, "tcs": sheet})
 		w = flt(ln.qty)
 		b["w"] += w
-		for key, fld in (("yarn", "yarn_cost_total"), ("weaving", "weaving_oh_cost_total"), ("dyeing", "dyeing_cost_total"), ("stitch", "stitching_cost_total"), ("acc", "accessories_cost_total"), ("frt", "clearing_freight_total"), ("total", "grand_total_cost")):
-			b[key] += w * flt(t[fld]) / flt(t.qty)
+		for k, v in pc.items():
+			b[k] += w * v
 
 	data, tot = [], {k: [0.0, 0.0] for k, _l, _b in STAGES}
 	for r in rows:
@@ -123,5 +136,5 @@ def execute(filters=None):
 		{"value": ta - tb, "label": "Variance (+ = over budget)", "datatype": "Currency", "indicator": "Red" if ta > tb else "Green"},
 		{"value": pct(ta - tb, tb), "label": "Variance %", "datatype": "Percent", "indicator": "Red" if ta > tb else "Green"},
 	]
-	msg = "Variance compares the four stages that have actuals (yarn + sizing, weaving, dyeing, stitching/hemming); accessories, freight and the full TCS grand total are budget-only. Weaving actual uses the Unit Price entered on Daily Loom Production; budget comes from each order line's Towel Costing Sheet."
+	msg = "Variance compares the four stages that have actuals (yarn + sizing, weaving, dyeing, stitching/hemming); accessories, freight and the full TCS grand total are budget-only. Weaving actual uses the Unit Price entered on Daily Loom Production; budget is built from each order item's row on its Towel Costing Sheet (yarn cost incl. dyeing + weaving wastage, weaving / dyeing / stitching rates per LBS x finish weight, trims)."
 	return columns, data, msg, chart, summary
