@@ -153,6 +153,9 @@ frappe.ui.form.on('Daily Loom Production Item', {
 		recalculate_total_finish_qty(frm);
 		recalc_beam_balances(frm);
 	},
+	total_greige_weight_scale: function (frm) {
+		recalc_beam_balances(frm);
+	},
 	greige_weight: function (frm, cdt, cdn) {
 		recalc_total_greige_weight(frm, cdt, cdn);
 	},
@@ -191,7 +194,8 @@ function recalc_beam_balances(frm) {
 					sales_order: frm.doc.commercial ? null : row.sales_order,
 					item_code: row.item,
 					weaving_contract: frm.doc.commercial ? row.weaving_contract : null,
-					warehouse: row[key + '_warehouse'] || null
+					warehouse: row[key + '_warehouse'] || null,
+					scale_weight_kg: flt(row.total_greige_weight_scale)
 				}).then(function (res) {
 					return { row: row, key: key, batch: batch, res: res };
 				}).catch(function () {

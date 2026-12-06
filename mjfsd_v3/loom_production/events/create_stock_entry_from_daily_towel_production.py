@@ -550,10 +550,16 @@ def _beam_receipt(batch_name):
 	return batch, _per_beam_figures(receipt, beam_item=batch.item if batch else None)
 
 
-def _beam_meters(lines, receipt, finish_qty):
-	"""LBS of the beam used for `finish_qty` pieces: yarn lbs per piece x pieces - the same as loose Weft / Fancy yarn.
-	Beam items are stocked in LBS; meters on the Sizing Program / Receipt are for reporting only. (The name is kept
-	so existing callers keep working.) The Stock Entry consumes exactly this figure."""
+LBS_PER_KG = 2.2046
+
+
+def _beam_meters(lines, receipt, finish_qty, scale_weight_kg=None):
+	"""LBS of the beam used by a row. Beam items are stocked in LBS; meters on the Sizing Program / Receipt are for
+	reporting only. (The name is kept so existing callers keep working.)
+	With a Total Greige Weight (Scale) on the row: scale weight in lbs x the beam's Ratio % of the Towel Costing Sheet
+	(Pile 60% / Ground 25% ...). Without it: yarn lbs per piece x pieces."""
+	if flt(scale_weight_kg) > 0:
+		return flt(scale_weight_kg) * LBS_PER_KG * sum(flt(r.get("ratio")) for r in lines) / 100
 	per_pc = sum(r["per_pc"] for r in lines)
 	return per_pc * flt(finish_qty)
 
@@ -571,7 +577,7 @@ def beam_stock(batch_name, warehouse=None):
 
 
 @frappe.whitelist()
-def get_beam_row_figures(beam_type, batch, finish_qty, sales_order=None, item_code=None, weaving_contract=None, warehouse=None):
+def get_beam_row_figures(beam_type, batch, finish_qty, sales_order=None, item_code=None, weaving_contract=None, warehouse=None, scale_weight_kg=None):
 	"""Consumption (meters) of one Daily Loom Production row on this beam batch and the batch's actual stock."""
 	if not batch:
 		return {"consumption": 0, "stock": 0}
@@ -579,7 +585,7 @@ def get_beam_row_figures(beam_type, batch, finish_qty, sales_order=None, item_co
 	lines = [r for r in reqs if (r.get("for") or "").strip() == beam_type]
 	_, receipt = _beam_receipt(batch)
 	return {
-		"consumption": _beam_meters(lines, receipt, finish_qty) if receipt and lines else 0,
+		"consumption": _beam_meters(lines, receipt, finish_qty, scale_weight_kg) if receipt and lines else 0,
 		"stock": beam_stock(batch, warehouse or (receipt.target_warehouse if receipt else None)),
 	}
 
@@ -601,7 +607,8 @@ def apply_beam_balances(doc):
 			if (batch_name, wh) not in stock:
 				stock[(batch_name, wh)] = get_beam_row_figures(beam_type, batch_name, 0, row.sales_order, row.item, row.weaving_contract if commercial else None, wh)["stock"]
 			figures = get_beam_row_figures(
-				beam_type, batch_name, row.finish_qty, row.sales_order, row.item, row.weaving_contract if commercial else None, wh
+				beam_type, batch_name, row.finish_qty, row.sales_order, row.item, row.weaving_contract if commercial else None, wh,
+				row.get("total_greige_weight_scale"),
 			)
 			balance = stock[(batch_name, wh)] - used.get(batch_name, 0)
 			row.set(f"{key}_beam_balance", balance)
@@ -679,7 +686,7 @@ def _consumption_rows(row, commercial):
 		if not receipt:
 			frappe.throw("Row {}: Batch {} was not created from a Sizing Receipt.".format(row.idx, batch_name))
 
-		qty = _beam_meters(lines, receipt, finish_qty)
+		qty = _beam_meters(lines, receipt, finish_qty, row.get("total_greige_weight_scale"))
 		rate = flt(receipt.final_cost_of_beam) / flt(receipt.lbs) if flt(receipt.lbs) else 0
 		out.append({
 			"item_code": batch.item,
