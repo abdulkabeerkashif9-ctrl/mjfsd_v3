@@ -21,7 +21,7 @@ def execute(filters=None):
 	actual = {k: {} for k, _l, _b in STAGES}
 	for key, sql in {
 		"yarn": "select sales_order as k, sum(final_cost_of_beam) as v from `tabSizing Receipt` where docstatus = 1 and sales_order in (__IN__) group by sales_order",
-		"weaving": """select i.sales_order as k, sum(i.finish_qty * ifnull(i.unit_price, 0)) as v from `tabDaily Loom Production Item` i
+		"weaving": """select i.sales_order as k, sum(ifnull(i.unit_price, 0)) as v from `tabDaily Loom Production Item` i
 			inner join `tabDaily Loom Production` d on d.name = i.parent where d.docstatus = 1 and i.sales_order in (__IN__) group by i.sales_order""",
 		"dyeing": """select i.sales_order as k, sum(i.amount) as v from `tabDyeing Receipt Item` i inner join `tabDyeing Receipt` d on d.name = i.parent
 			where d.docstatus = 1 and i.sales_order in (__IN__) group by i.sales_order""",
@@ -146,5 +146,5 @@ def execute(filters=None):
 		{"value": ta - tb, "label": "Variance (+ = over budget)", "datatype": "Currency", "indicator": "Red" if ta > tb else "Green"},
 		{"value": pct(ta - tb, tb), "label": "Variance %", "datatype": "Percent", "indicator": "Red" if ta > tb else "Green"},
 	]
-	msg = "Variance compares the four stages that have actuals (yarn + sizing incl. wastage, weaving, dyeing, long hemming). Stitching & packing and trims are budget-only. Budget = the per-piece Costing Total row of each order item on its Towel Costing Sheet (cutting charges = hemming). Weaving actual uses the Unit Price entered on Daily Loom Production."
+	msg = "Variance compares the four stages that have actuals (yarn + sizing incl. wastage, weaving, dyeing, long hemming). Stitching & packing and trims are budget-only. Budget = the per-piece Costing Total row of each order item on its Towel Costing Sheet (cutting charges = hemming). Weaving actual = the sum of the Unit Price (weaving charge, 0 below 50% efficiency) calculated on Daily Loom Production rows."
 	return columns, data, msg, chart, summary
