@@ -375,7 +375,7 @@
   {
    "fieldname": "pile_beam_balance",
    "fieldtype": "Float",
-   "label": "Pile Beam Balance",
+   "label": "Pile Beam Balance (Lbs)",
    "read_only": 1,
    "no_copy": 1,
    "depends_on": "eval:doc.has_pile",
@@ -384,7 +384,7 @@
   {
    "fieldname": "pile_consumption_meters",
    "fieldtype": "Float",
-   "label": "Pile Consumption Meters",
+   "label": "Pile Consumption (Lbs)",
    "read_only": 1,
    "no_copy": 1,
    "depends_on": "eval:doc.has_pile"
@@ -399,7 +399,7 @@
   {
    "fieldname": "ground_beam_balance",
    "fieldtype": "Float",
-   "label": "Ground Beam Balance",
+   "label": "Ground Beam Balance (Lbs)",
    "read_only": 1,
    "no_copy": 1,
    "depends_on": "eval:doc.has_ground"
@@ -407,7 +407,7 @@
   {
    "fieldname": "ground_consumption_meters",
    "fieldtype": "Float",
-   "label": "Ground Consumption Meters",
+   "label": "Ground Consumption (Lbs)",
    "read_only": 1,
    "no_copy": 1,
    "depends_on": "eval:doc.has_ground"

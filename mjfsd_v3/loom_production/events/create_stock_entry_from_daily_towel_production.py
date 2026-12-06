@@ -325,15 +325,14 @@ def get_raw_materials_for_row(sales_order=None, item_code=None, finish_qty=0, we
 			# claude/sizing-receipt.md): lbs on a Sizing Receipt is the
 			# total yarn for every beam on it, so the meters side of the
 			# ratio has to match.
-			ratio = flt(receipt.lbs) / flt(receipt.length) if flt(receipt.length) else 0
-			qty = (yarn_required_per_lbs / ratio) * finish_qty if ratio else 0
+			# Beam items are stocked in LBS: a beam is consumed like loose yarn (lbs per piece x pieces)
+			qty = yarn_required_per_lbs * finish_qty
 			# Round 19: same formula as create_manufacture_stock_entry in
 			# create_stock_entry_from_sizing_receipt.py - this Beam's own
 			# per-meter cost, used to set an explicit rate on the DTP
 			# consumption row below instead of trusting Beam - PT's
 			# warehouse-ledger valuation.
-			beem_length = flt(receipt.beem_length)
-			rate = flt(receipt.final_cost_of_beam) / beem_length if beem_length else 0
+			rate = flt(receipt.final_cost_of_beam) / flt(receipt.lbs) if flt(receipt.lbs) else 0
 			result.append({
 				"item_code": receipt.item,
 				"group": "Beam Items",
@@ -396,10 +395,8 @@ def _get_contract_raw_materials(weaving_contract, finish_qty):
 						weaving_contract, m.yarn_count, m.get("for")
 					)
 				)
-			ratio = flt(receipt.lbs) / flt(receipt.length) if flt(receipt.length) else 0
-			qty = (yarn_required_per_pc / ratio) * finish_qty if ratio else 0
-			beem_length = flt(receipt.beem_length)
-			rate = flt(receipt.final_cost_of_beam) / beem_length if beem_length else 0
+			qty = yarn_required_per_pc * finish_qty   # Beam items are stocked in LBS
+			rate = flt(receipt.final_cost_of_beam) / flt(receipt.lbs) if flt(receipt.lbs) else 0
 			result.append({
 				"item_code": receipt.item,
 				"group": "Beam Items",
@@ -554,11 +551,11 @@ def _beam_receipt(batch_name):
 
 
 def _beam_meters(lines, receipt, finish_qty):
-	"""Meters of the beam used for `finish_qty` pieces: (yarn per piece / lbs per meter of the beam) x pieces.
-	The Stock Entry consumes exactly this figure."""
-	ratio = flt(receipt.lbs) / flt(receipt.length) if flt(receipt.length) else 0
+	"""LBS of the beam used for `finish_qty` pieces: yarn lbs per piece x pieces - the same as loose Weft / Fancy yarn.
+	Beam items are stocked in LBS; meters on the Sizing Program / Receipt are for reporting only. (The name is kept
+	so existing callers keep working.) The Stock Entry consumes exactly this figure."""
 	per_pc = sum(r["per_pc"] for r in lines)
-	return (per_pc / ratio) * flt(finish_qty) if ratio else 0
+	return per_pc * flt(finish_qty)
 
 
 def beam_stock(batch_name, warehouse=None):
@@ -611,7 +608,7 @@ def apply_beam_balances(doc):
 			row.set(f"{key}_consumption_meters", figures["consumption"])
 			if figures["consumption"] > balance + 0.001:
 				frappe.throw(
-					"Row {}: {} Beam {} has {} m left but this row needs {} m.".format(
+					"Row {}: {} Beam {} has {} lbs left but this row needs {} lbs.".format(
 						row.idx, beam_type, batch_name, round(balance, 3), round(figures["consumption"], 3)
 					)
 				)
@@ -636,7 +633,7 @@ def create_beam_end_entries(doc):
 				continue
 			batch, receipt = _beam_receipt(batch_name)
 			rate = (
-				flt(receipt.final_cost_of_beam) / flt(receipt.beem_length) if receipt and flt(receipt.beem_length) else 0
+				flt(receipt.final_cost_of_beam) / flt(receipt.lbs) if receipt and flt(receipt.lbs) else 0
 			)
 			se = frappe.new_doc("Stock Entry")
 			se.stock_entry_type = "Material Issue"
@@ -683,7 +680,7 @@ def _consumption_rows(row, commercial):
 			frappe.throw("Row {}: Batch {} was not created from a Sizing Receipt.".format(row.idx, batch_name))
 
 		qty = _beam_meters(lines, receipt, finish_qty)
-		rate = flt(receipt.final_cost_of_beam) / flt(receipt.beem_length) if flt(receipt.beem_length) else 0
+		rate = flt(receipt.final_cost_of_beam) / flt(receipt.lbs) if flt(receipt.lbs) else 0
 		out.append({
 			"item_code": batch.item,
 			"qty": qty,

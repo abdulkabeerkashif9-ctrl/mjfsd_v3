@@ -81,7 +81,7 @@ def make_stock_entry_from_sizing_item(docname,s_warehouse, child_row):
             batch = frappe.new_doc("Batch")
             batch.batch_id = str(child_row.get("set_no")) 
             batch.item = child_row.get("item")
-            batch.stock_uom = "Meter"
+            batch.stock_uom = "Lbs"
             batch.custom_ends = child_row.get("ends")
             batch.custom_yarn_count = child_row.get("yarn_count")
             batch.custom_warp_weight = child_row.get("warp_weight")
@@ -113,8 +113,8 @@ def make_stock_entry_from_sizing_item(docname,s_warehouse, child_row):
         # Build the main item dictionary
         item_dict = {
             "item_code": child_row.get("item"),
-            "qty": child_row.get("length"),
-            "uom": "Meter",
+            "qty": child_row.get("lbs"),   # Beam items are stocked in LBS; meters are for reporting only
+            "uom": "Lbs",
             "t_warehouse": child_row.get("target_warehouse"),
             "allow_zero_valuation_rate": valuation,
             "is_finished_item": is_finished_item

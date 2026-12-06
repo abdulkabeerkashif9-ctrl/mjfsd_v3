@@ -24,7 +24,7 @@ def _target_warehouse(sizing_receipt):
 
 def create_manufacture_stock_entry(sizing_receipt, batches=None):
 	"""Called from Sizing Receipt's on_submit. Consumes the Yarn Item (Lbs)
-	from the Sizing Receipt's Source Warehouse and receives the Beam item (Meter) into the
+	from the Sizing Receipt's Source Warehouse and receives the Beam item (in Lbs) into the
 	Sizing Receipt's own Target Warehouse.
 
 	Note: unlike the old (now-removed) manual "Make Stock Entry" button
@@ -83,7 +83,7 @@ def create_manufacture_stock_entry(sizing_receipt, batches=None):
 		# the yarn batches issued to this Sizing Program (Brand / PaperTip / Batch on the row)
 		append_yarn_rows(se, base, yarn_item, yarn_lbs, consumption_candidates(sizing_receipt.sizing_program, yarn_item), source_warehouse)
 
-	# Finished item: the Beam item, in Meter. Length (Beam No x Beem Length,
+	# Finished item: the Beam item, in Lbs (was Meter). Length (Beam No x Beem Length,
 	# round 5 formula) is the field already carrying this beam's total
 	# meters, so it's used as the qty here - flag if Beem Length alone
 	# (per-beam, not total) was actually intended instead.
@@ -125,15 +125,17 @@ def create_manufacture_stock_entry(sizing_receipt, batches=None):
 	# on the Weaving Receipt's own Manufacture Stock Entry.
 	per_lbs_rate = (finish_amount / raw_qty_lbs) if raw_qty_lbs else 0
 
+	# Beam items are stocked in LBS (2026-12 change): qty = the yarn lbs the beam holds, rate = value / lbs (the same
+	# value as before). Meters stay on the receipt for reporting only.
 	finish_row = {
 		"item_code": sizing_receipt.item,
-		"qty": sizing_receipt.length,
-		"uom": "Meter",
-		"stock_uom": "Meter",
+		"qty": raw_qty_lbs,
+		"uom": "Lbs",
+		"stock_uom": "Lbs",
 		"conversion_factor": 1,
 		"t_warehouse": target_warehouse,
 		"is_finished_item": 1,
-		"basic_rate": basic_rate,
+		"basic_rate": per_lbs_rate,
 		"basic_amount": finish_amount,
 		"set_basic_rate_manually": 1,
 		"allow_zero_valuation_rate": allow_zero_valuation,
@@ -145,14 +147,14 @@ def create_manufacture_stock_entry(sizing_receipt, batches=None):
 		# receipt's total Length is split evenly across them, so the total
 		# quantity and value are exactly what they were with a single row.
 		se.use_serial_batch_fields = 1
-		per_beam_qty = flt(sizing_receipt.length) / len(batches)
+		per_beam_qty = raw_qty_lbs / len(batches)
 		for batch in batches:
 			se.append(
 				"items",
 				dict(
 					finish_row,
 					qty=per_beam_qty,
-					basic_amount=basic_rate * per_beam_qty,
+					basic_amount=per_lbs_rate * per_beam_qty,
 					batch_no=batch,
 					use_serial_batch_fields=1,
 				),
@@ -189,8 +191,12 @@ def _create_entries_per_beam_item(sizing_receipt, batches):
 		entry = per_item.setdefault(g["item"], {"beams": [], "yarn": {}, "cost": 0.0, "lbs": 0.0})
 		# meters of each beam: the ones written on the receipt (e.g. 3000, 2900), else the group's meters shared evenly
 		meters = g["meters"] if len(g.get("meters") or []) == g["beams"] else [g["net"] / g["beams"]] * g["beams"]
+		# Beams are stocked in LBS: the group's yarn lbs are shared between its beams by their meters (meters are for
+		# reporting only); rate = cost / lbs
+		total_m = sum(meters)
 		for _n in range(g["beams"]):
-			entry["beams"].append((batches[i], meters[_n], g["cost"] / g["net"] if g["net"] else 0))
+			share = meters[_n] / total_m if total_m else 1.0 / g["beams"]
+			entry["beams"].append((batches[i], g["lbs"] * share, g["cost"] / g["lbs"] if g["lbs"] else 0))
 			i += 1
 		entry["cost"] += g["cost"]
 		entry["lbs"] += g["lbs"]
@@ -226,8 +232,8 @@ def _create_entries_per_beam_item(sizing_receipt, batches):
 			se.append("items", {
 				"item_code": item,
 				"qty": qty,
-				"uom": "Meter",
-				"stock_uom": "Meter",
+				"uom": "Lbs",
+				"stock_uom": "Lbs",
 				"conversion_factor": 1,
 				"t_warehouse": target_warehouse,
 				"is_finished_item": 1,
