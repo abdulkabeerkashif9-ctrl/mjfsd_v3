@@ -49,11 +49,10 @@
   },
   {
    "fieldname": "weave",
+   "hidden": 1,
    "fieldtype": "Link",
    "label": "Weave",
-   "options": "Weave",
-   "in_list_view": 1,
-   "columns": 2
+   "options": "Weave"
   },
   {
    "fieldname": "color",
@@ -74,34 +73,30 @@
   },
   {
    "fieldname": "finish_weight",
+   "hidden": 1,
    "fieldtype": "Float",
    "label": "Finish Weight",
    "read_only": 1,
    "no_copy": 1,
-   "description": "= (Towel Costing Sheet's Finish Weight for this row's Article / 1000) x Received Qty. Recomputed automatically on every save.",
-   "in_list_view": 1,
-   "columns": 1
+   "description": "= (Towel Costing Sheet's Finish Weight for this row's Article / 1000) x Received Qty. Recomputed automatically on every save."
   },
   {
    "fieldname": "party_rolls",
+   "hidden": 1,
    "fieldtype": "Float",
-   "label": "Party Rolls",
-   "in_list_view": 1,
-   "columns": 1
+   "label": "Party Rolls"
   },
   {
    "fieldname": "party_qty",
+   "hidden": 1,
    "fieldtype": "Float",
-   "label": "Party Qty",
-   "in_list_view": 1,
-   "columns": 1
+   "label": "Party Qty"
   },
   {
    "fieldname": "party_weight",
+   "hidden": 1,
    "fieldtype": "Float",
-   "label": "Party Weight (LBS)",
-   "in_list_view": 1,
-   "columns": 1
+   "label": "Party Weight (LBS)"
   },
   {
    "fieldname": "received_qty",
@@ -177,6 +172,7 @@
   },
   {
    "fieldname": "towel_costing_sheet",
+   "hidden": 1,
    "fieldtype": "Link",
    "label": "Towel Cost Sheet Ref.",
    "options": "Towel Costing Sheet",

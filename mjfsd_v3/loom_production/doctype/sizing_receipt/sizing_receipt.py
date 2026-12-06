@@ -63,6 +63,12 @@ class SizingReceipt(Document):
 			transfer_se = create_material_transfer_stock_entry(self)
 			self.db_set("material_transfer_stock_entry", transfer_se, update_modified=False)
 
+	def before_cancel(self):
+		# Stock Entries made from this document link back to it and it links to them; cancelling this document cancels
+		# them, so that link must not block the cancel (otherwise neither can be cancelled)
+		self.ignore_linked_doctypes = ("Stock Entry",)
+
 	def on_cancel(self):
+		self.ignore_linked_doctypes = ("Stock Entry",)
 		cancel_linked_stock_entries(self)
 		disable_batches(self)

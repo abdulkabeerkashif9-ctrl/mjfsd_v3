@@ -16,5 +16,11 @@ class FabricIssuanceEntry(Document):
 	def on_submit(self):
 		fie.make_stock_entry(self)
 
+	def before_cancel(self):
+		# Stock Entries made from this document link back to it and it links to them; cancelling this document cancels
+		# them, so that link must not block the cancel (otherwise neither can be cancelled)
+		self.ignore_linked_doctypes = ("Stock Entry",)
+
 	def on_cancel(self):
+		self.ignore_linked_doctypes = ("Stock Entry",)
 		fie.cancel_stock_entry(self)
