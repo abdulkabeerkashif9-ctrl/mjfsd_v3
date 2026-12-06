@@ -712,7 +712,8 @@ def _consumption_rows(row, commercial):
 			)
 		out.append({
 			"item_code": r["yarn_count"],
-			"qty": r["per_pc"] * finish_qty,
+			# same basis as the beams: scale weight x this yarn's Ratio % (per piece x pieces without a scale weight)
+			"qty": _beam_meters([r], None, finish_qty, row.get("total_greige_weight_scale")),
 			"s_warehouse": yarn_wh,
 			"batch_no": None,
 			"rate": None,
