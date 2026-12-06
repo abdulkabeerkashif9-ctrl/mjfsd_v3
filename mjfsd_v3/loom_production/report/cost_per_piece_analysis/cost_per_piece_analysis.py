@@ -32,7 +32,7 @@ def execute(filters=None):
 
 	# budget per piece for every order = quantity-weighted Towel Costing Sheet figures of its order lines
 	tcs = {t.name: t for t in q(
-		"""select name, qty, yarn_cost_total, weaving_oh_cost_total, dyeing_cost_total, stitching_cost_total, accessories_cost_total, grand_total_cost
+		"""select name, qty, yarn_cost_total, weaving_oh_cost_total, dyeing_cost_total, stitching_cost_total, accessories_cost_total, clearing_freight_total, grand_total_cost
 		from `tabTowel Costing Sheet`""")}
 	lines = q("select parent, custom_towel_costing_sheet as tcs, qty from `tabSales Order Item` where parent in (%s)" % ", ".join(["%s"] * len(names)), tuple(names)) if names else []
 	per_piece = {}
@@ -40,17 +40,17 @@ def execute(filters=None):
 		t = tcs.get(ln.tcs)
 		if not t or not flt(t.qty):
 			continue
-		b = per_piece.setdefault(ln.parent, {"w": 0.0, "yarn": 0.0, "weaving": 0.0, "dyeing": 0.0, "stitch": 0.0, "total": 0.0})
+		b = per_piece.setdefault(ln.parent, {"w": 0.0, "yarn": 0.0, "weaving": 0.0, "dyeing": 0.0, "stitch": 0.0, "acc": 0.0, "frt": 0.0, "total": 0.0, "tcs": ln.tcs})
 		w = flt(ln.qty)
 		b["w"] += w
-		for key, fld in (("yarn", "yarn_cost_total"), ("weaving", "weaving_oh_cost_total"), ("dyeing", "dyeing_cost_total"), ("stitch", "stitching_cost_total"), ("total", "grand_total_cost")):
+		for key, fld in (("yarn", "yarn_cost_total"), ("weaving", "weaving_oh_cost_total"), ("dyeing", "dyeing_cost_total"), ("stitch", "stitching_cost_total"), ("acc", "accessories_cost_total"), ("frt", "clearing_freight_total"), ("total", "grand_total_cost")):
 			b[key] += w * flt(t[fld]) / flt(t.qty)
 
 	data, tot = [], {k: [0.0, 0.0] for k, _l, _b in STAGES}
 	for r in rows:
 		pp = per_piece.get(r.so)
-		budget_pc = {k: (pp[k] / pp["w"]) if pp and pp["w"] else 0.0 for k in ("yarn", "weaving", "dyeing", "stitch", "total")}
-		row = {"sales_order": r.so, "customer": r.customer_name, "woven": r.woven, "dyed": r.dyed, "hemmed": r.hemmed, "sales_value": r.value}
+		budget_pc = {k: (pp[k] / pp["w"]) if pp and pp["w"] else 0.0 for k in ("yarn", "weaving", "dyeing", "stitch", "acc", "frt", "total")}
+		row = {"tcs": pp["tcs"] if pp else "", "sales_order": r.so, "customer": r.customer_name, "woven": r.woven, "dyed": r.dyed, "hemmed": r.hemmed, "sales_value": r.value}
 		tot_a = tot_b = 0.0
 		for key, _l, basis in STAGES:
 			a = flt(actual[key].get(r.so))
@@ -60,7 +60,7 @@ def execute(filters=None):
 			tot[key][1] += b
 			tot_a += a
 			tot_b += b
-		row.update(total_act=tot_a, total_bud=tot_b, variance=tot_a - tot_b, variance_pct=pct(tot_a - tot_b, tot_b),
+		row.update(acc_bud=budget_pc["acc"] * flt(r.finished), frt_bud=budget_pc["frt"] * flt(r.finished), full_bud=budget_pc["total"] * flt(r.ab), total_act=tot_a, total_bud=tot_b, variance=tot_a - tot_b, variance_pct=pct(tot_a - tot_b, tot_b),
 			act_pc=(tot_a / r.woven) if r.woven else 0, bud_pc=budget_pc["total"])
 		if tot_a or tot_b:
 			data.append(row)
@@ -68,6 +68,7 @@ def execute(filters=None):
 	columns = [
 		{"label": "Sales Order", "fieldname": "sales_order", "fieldtype": "Link", "options": "Sales Order", "width": 130},
 		{"label": "Customer", "fieldname": "customer", "fieldtype": "Data", "width": 140},
+		{"label": "Costing Sheet", "fieldname": "tcs", "fieldtype": "Link", "options": "Towel Costing Sheet", "width": 120},
 		{"label": "Woven Pcs", "fieldname": "woven", "fieldtype": "Float", "width": 90},
 		{"label": "Dyed Pcs", "fieldname": "dyed", "fieldtype": "Float", "width": 90},
 		{"label": "Hemmed Pcs", "fieldname": "hemmed", "fieldtype": "Float", "width": 90},
@@ -76,12 +77,15 @@ def execute(filters=None):
 		columns.append({"label": label + " - Actual", "fieldname": key + "_act", "fieldtype": "Currency", "width": 110})
 		columns.append({"label": label + " - Budget", "fieldname": key + "_bud", "fieldtype": "Currency", "width": 110})
 	columns += [
+		{"label": "Accessories Budget (to date)", "fieldname": "acc_bud", "fieldtype": "Currency", "width": 130},
+		{"label": "Clearing & Freight Budget (to date)", "fieldname": "frt_bud", "fieldtype": "Currency", "width": 140},
 		{"label": "Total Actual", "fieldname": "total_act", "fieldtype": "Currency", "width": 120},
 		{"label": "Total Budget (to date)", "fieldname": "total_bud", "fieldtype": "Currency", "width": 130},
 		{"label": "Variance", "fieldname": "variance", "fieldtype": "Currency", "width": 110},
 		{"label": "Variance %", "fieldname": "variance_pct", "fieldtype": "Percent", "width": 90},
 		{"label": "Actual Cost / Pc", "fieldname": "act_pc", "fieldtype": "Currency", "width": 110},
 		{"label": "Budget Cost / Pc", "fieldname": "bud_pc", "fieldtype": "Currency", "width": 110},
+		{"label": "TCS Grand Total (full order)", "fieldname": "full_bud", "fieldtype": "Currency", "width": 140},
 		{"label": "Sales Value", "fieldname": "sales_value", "fieldtype": "Currency", "width": 120},
 	]
 	ta = sum(v[0] for v in tot.values())
@@ -92,11 +96,13 @@ def execute(filters=None):
 			{"name": "Budget (to date)", "values": [r2(tot[k][1]) for k, _l, _b in STAGES]}]},
 		"type": "bar", "colors": ["#e67e22", "#2e86c1"],
 	}
+	full = sum(d["full_bud"] for d in data)
 	summary = [
+		{"value": full, "label": "Full-Order TCS Budget", "datatype": "Currency", "indicator": "Purple"},
 		{"value": ta, "label": "Actual Cost", "datatype": "Currency", "indicator": "Blue"},
 		{"value": tb, "label": "Budget Cost (to date)", "datatype": "Currency", "indicator": "Grey"},
 		{"value": ta - tb, "label": "Variance (+ = over budget)", "datatype": "Currency", "indicator": "Red" if ta > tb else "Green"},
 		{"value": pct(ta - tb, tb), "label": "Variance %", "datatype": "Percent", "indicator": "Red" if ta > tb else "Green"},
 	]
-	msg = "Weaving actual uses the Unit Price entered on Daily Loom Production; budget comes from each order line's Towel Costing Sheet."
+	msg = "Variance compares the four stages that have actuals (yarn + sizing, weaving, dyeing, stitching/hemming); accessories, freight and the full TCS grand total are budget-only. Weaving actual uses the Unit Price entered on Daily Loom Production; budget comes from each order line's Towel Costing Sheet."
 	return columns, data, msg, chart, summary

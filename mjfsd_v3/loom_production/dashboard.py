@@ -72,4 +72,5 @@ def cost_variance_percent():
 	from mjfsd_v3.loom_production.report.cost_per_piece_analysis.cost_per_piece_analysis import execute
 
 	summary = execute({})[4]
-	return _card(summary[3]["value"] if summary else 0, "Percent", "Cost per Piece Analysis")
+	val = next((x["value"] for x in summary or [] if x["label"] == "Variance %"), 0)
+	return _card(val, "Percent", "Cost per Piece Analysis")
