@@ -56,7 +56,7 @@
   {
    "fieldname": "weight_kg",
    "fieldtype": "Float",
-   "label": "Weight (kg)",
+   "label": "Weight (LBS)",
    "in_list_view": 1,
    "description": "Defaults to Dyed Weight - editable."
   },
@@ -120,7 +120,7 @@
    "fieldtype": "Float",
    "label": "Dyed Weight",
    "read_only": 1,
-   "description": "Fetched from the Dyeing Receipt row's Weight (kg) (Received).",
+   "description": "Fetched from the Dyeing Receipt row's Weight (LBS) (Received).",
    "hidden": 1
   },
   {

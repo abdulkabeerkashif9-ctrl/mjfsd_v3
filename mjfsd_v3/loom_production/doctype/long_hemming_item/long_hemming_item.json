@@ -55,10 +55,10 @@
   {
    "fieldname": "issued_weight_kg",
    "fieldtype": "Float",
-   "label": "Issued Weight (kg)",
+   "label": "Issued Weight (LBS)",
    "read_only": 1,
    "in_list_view": 1,
-   "description": "Fetched from the source Dyed Fabric Issuance row's Weight (kg)."
+   "description": "Fetched from the source Dyed Fabric Issuance row's Weight (LBS)."
   },
   {
    "fieldname": "column_break_1",

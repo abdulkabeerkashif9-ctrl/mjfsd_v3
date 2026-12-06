@@ -115,8 +115,8 @@ def _validate_against_dyed_balance(dfi):
 		if new_weight - flt(dri.weight_received_kg) > 0.0001:
 			frappe.throw(
 				_(
-					"Item {0} / Color {1}: Weight (kg) on this Dyed Fabric Issuance would exceed "
-					"the {2} kg actually received."
+					"Item {0} / Color {1}: Weight (LBS) on this Dyed Fabric Issuance would exceed "
+					"the {2} LBS actually received."
 				).format(dri.item, dri.color, dri.weight_received_kg)
 			)
 

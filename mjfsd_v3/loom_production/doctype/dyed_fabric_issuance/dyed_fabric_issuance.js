@@ -71,7 +71,7 @@ function open_dyeing_receipt_dialog(frm) {
 				<div style="overflow-x:auto"><table class="table table-bordered">
 				<thead><tr><th style="width:36px"><input type="checkbox" class="dfi-all" title="${__("Select all")}"></th>
 				<th>${__("Roll#")}</th><th>${__("Item")}</th><th>${__("Color")}</th><th>${__("Dyeing Receipt")}</th>
-				<th>${__("Sales Order")}</th><th class="text-right">${__("Qty")}</th><th class="text-right">${__("Weight")}</th></tr></thead>
+				<th>${__("Sales Order")}</th><th class="text-right">${__("Qty")}</th><th class="text-right">${__("Weight (LBS)")}</th></tr></thead>
 				<tbody>${body}</tbody></table></div>`);
 			d.$wrapper.find(".dfi-all").on("change", function () {
 				d.$wrapper.find(".dfi-roll").prop("checked", this.checked);

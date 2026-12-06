@@ -743,7 +743,7 @@
   {
    "fieldname": "custom_weight_kgs",
    "fieldtype": "Float",
-   "label": "Weight (Kgs)",
+   "label": "Weight (LBS)",
    "insert_after": "custom_no_of_rolls",
    "dt": "Stock Entry Detail",
    "idx": 80
