@@ -6,6 +6,14 @@ frappe.ui.form.on("Dyeing Receipt", {
 		if (frm.is_new()) {
 			set_default_warehouses(frm);
 		}
+		// Color: only the colors that are on the row's Sales Order (for its Item)
+		frm.set_query("color", "items", function (doc, cdt, cdn) {
+			const row = locals[cdt][cdn];
+			return {
+				query: "mjfsd_v3.loom_production.events.create_dyeing_receipt.so_color_query",
+				filters: { sales_order: row.sales_order, item_code: row.item }
+			};
+		});
 	},
 
 	items_remove(frm) {
@@ -14,6 +22,21 @@ frappe.ui.form.on("Dyeing Receipt", {
 });
 
 frappe.ui.form.on("Dyeing Receipt Item", {
+	color(frm, cdt, cdn) {
+		const row = locals[cdt][cdn];
+		if (!row.color || !row.sales_order || !row.item) {
+			return;
+		}
+		frappe.call({
+			method: "mjfsd_v3.loom_production.events.create_dyeing_receipt.get_color_fields",
+			args: { sales_order: row.sales_order, item_code: row.item, color: row.color, dyeing_contract: row.dyeing_contract },
+			callback: (r) => {
+				const f = r.message || {};
+				Object.keys(f).forEach((k) => frappe.model.set_value(cdt, cdn, k, f[k]));
+				recalc_finish_weight(frm, cdt, cdn);
+			}
+		});
+	},
 	received_qty(frm, cdt, cdn) {
 		recalc_finish_weight(frm, cdt, cdn);
 		recalc_parent_total(frm);
@@ -67,7 +90,7 @@ function set_default_warehouses(frm) {
 	});
 }
 
-// ── Select Rolls: rolls issued to the supplier on submitted Fabric Issuance Entries, grouped item-wise ──
+// ── Select Rolls: rolls issued to the supplier on submitted Fabric Issuance Entries, one flat Roll# list ──
 function select_rolls_dialog(frm) {
 	if (!frm.doc.supplier) {
 		frappe.msgprint(__("Select the Supplier first."));
@@ -85,17 +108,12 @@ function select_rolls_dialog(frm) {
 				return;
 			}
 			const esc = frappe.utils.escape_html;
+			// flat list: one line per roll, no item / color grouping (the color is chosen on the receipt row afterwards)
 			let body = "";
-			let last = null;
 			rolls.forEach((x, i) => {
-				const grp = x.item_code + "|" + (x.color || "");
-				if (grp !== last) {
-					last = grp;
-					body += `<tr class="active"><td><input type="checkbox" class="dr-grp" data-g="${esc(grp)}"></td>
-						<td colspan="5"><b>${esc(x.item_code)}</b>${x.color ? " &mdash; " + esc(x.color) : ""}</td></tr>`;
-				}
-				body += `<tr><td><input type="checkbox" class="dr-roll" data-g="${esc(grp)}" data-i="${i}"></td>
-					<td>${esc(x.roll_no)}</td><td>${esc(x.fabric_issuance_entry)}</td><td>${esc(x.sales_order || "")}</td>
+				body += `<tr><td><input type="checkbox" class="dr-roll" data-i="${i}"></td>
+					<td>${esc(x.roll_no)}</td><td>${esc(x.item_code)}</td><td>${esc(x.color || "")}</td>
+					<td>${esc(x.fabric_issuance_entry)}</td><td>${esc(x.sales_order || "")}</td>
 					<td class="text-right">${format_number(x.pcs)}</td><td class="text-right">${format_number(x.weight_lbs)}</td></tr>`;
 			});
 			const d = new frappe.ui.Dialog({
@@ -118,13 +136,12 @@ function select_rolls_dialog(frm) {
 			});
 			d.fields_dict.rolls_html.$wrapper.html(`
 				<div style="overflow-x:auto"><table class="table table-bordered">
-				<thead><tr><th style="width:36px"></th><th>${__("Roll#")}</th><th>${__("Fabric Issuance Entry")}</th><th>${__("Sales Order")}</th>
+				<thead><tr><th style="width:36px"><input type="checkbox" class="dr-all" title="${__("Select all")}"></th><th>${__("Roll#")}</th><th>${__("Item")}</th>
+				<th>${__("Issued Color")}</th><th>${__("Fabric Issuance Entry")}</th><th>${__("Sales Order")}</th>
 				<th class="text-right">${__("Issued Qty")}</th><th class="text-right">${__("Issued Weight (LBS)")}</th></tr></thead>
 				<tbody>${body}</tbody></table></div>`);
-			d.$wrapper.find(".dr-grp").on("change", function () {
-				const g = $(this).attr("data-g");
-				const on = this.checked;
-				d.$wrapper.find(".dr-roll").filter(function () { return $(this).attr("data-g") === g; }).prop("checked", on);
+			d.$wrapper.find(".dr-all").on("change", function () {
+				d.$wrapper.find(".dr-roll").prop("checked", this.checked);
 			});
 			d.show();
 		}
@@ -169,3 +186,4 @@ function recalc_parent_total(frm) {
 	});
 	frm.set_value("total_received_qty", total);
 }
+

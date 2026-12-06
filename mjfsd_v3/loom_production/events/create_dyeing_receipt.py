@@ -168,3 +168,78 @@ def get_issued_rolls(supplier, exclude_receipt=None):
 		r.color_batch = _get_color_batch(r.sales_order, r.item_code, r.color)
 		out.append(r)
 	return out
+
+
+@frappe.whitelist()
+def get_sales_order_colors(sales_order, item_code=None):
+	"""Colors that are on the Sales Order's items (for this Item when given) - the only colors a Dyeing Receipt row can
+	be received in."""
+	if not sales_order:
+		return []
+	filters = {"parent": sales_order}
+	if item_code:
+		filters["item_code"] = item_code
+	rows = frappe.get_all("Sales Order Item", filters=filters, pluck="custom_color", order_by="idx asc")
+	return list(dict.fromkeys(c for c in rows if c))
+
+
+@frappe.whitelist()
+def get_color_fields(sales_order, item_code, color, dyeing_contract=None):
+	"""Everything on a Dyeing Receipt row that depends on its Color: the Color Batch of the Sales Order Item, and the
+	Rate / Dyeing Wastage % of the Dyeing Contract line for that color (empty keys when there is none, so the row keeps
+	what it has)."""
+	out = {}
+	if not (sales_order and item_code and color):
+		return out
+	if color not in get_sales_order_colors(sales_order, item_code):
+		frappe.throw(
+			_("Color {0} is not on Sales Order {1} for item {2}. Choose one of: {3}.").format(
+				color, sales_order, item_code, ", ".join(get_sales_order_colors(sales_order, item_code)) or "-"
+			)
+		)
+	batch = _get_color_batch(sales_order, item_code, color)
+	if not batch:
+		frappe.throw(
+			_("Sales Order {0} / {1} / {2} has no Color Batch yet (batches are created when the Sales Order is submitted).").format(
+				sales_order, item_code, color
+			)
+		)
+	out["color_batch"] = batch
+
+	filters = "di.sales_order = %(so)s and di.item = %(item)s and di.color = %(color)s and dc.docstatus = 1"
+	values = {"so": sales_order, "item": item_code, "color": color, "dc": dyeing_contract or ""}
+	dci = frappe.db.sql(
+		f"""
+		select di.rate, di.dyeing_wastage_percent from `tabDyeing Contract Item` di
+		inner join `tabDyeing Contract` dc on dc.name = di.parent and di.parenttype = 'Dyeing Contract'
+		where {filters}
+		order by (dc.name = %(dc)s) desc, dc.creation desc limit 1
+		""",
+		values,
+		as_dict=True,
+	)
+	if dci:
+		out["rate"] = flt(dci[0].rate)
+		out["dyeing_wastage_percent"] = flt(dci[0].dyeing_wastage_percent)
+	return out
+
+
+def resolve_color_fields(row):
+	"""Server side of the Color change on a Dyeing Receipt row (see get_color_fields)."""
+	if not (row.get("sales_order") and row.get("item") and row.get("color")):
+		return
+	for key, value in get_color_fields(row.sales_order, row.item, row.color, row.get("dyeing_contract")).items():
+		row.set(key, value)
+
+
+@frappe.whitelist()
+@frappe.validate_and_sanitize_search_inputs
+def so_color_query(doctype, txt, searchfield, start, page_len, filters):
+	"""Link query for Dyeing Receipt Item > Color: the colors on the row's Sales Order (for its Item)."""
+	filters = filters or {}
+	if isinstance(filters, str):
+		import json
+
+		filters = json.loads(filters)
+	txt = (txt or "").lower()
+	return [(c,) for c in get_sales_order_colors(filters.get("sales_order"), filters.get("item_code")) if txt in c.lower()]

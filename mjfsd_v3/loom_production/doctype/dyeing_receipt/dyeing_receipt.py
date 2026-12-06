@@ -3,6 +3,7 @@ from frappe import _
 from frappe.model.document import Document
 from frappe.utils import flt
 
+from mjfsd_v3.loom_production.events.create_dyeing_receipt import resolve_color_fields
 from mjfsd_v3.loom_production.events.create_repack_stock_entry_from_dyeing_receipt import (
 	cancel_linked_stock_entry,
 	create_repack_stock_entry,
@@ -11,6 +12,9 @@ from mjfsd_v3.loom_production.events.create_repack_stock_entry_from_dyeing_recei
 
 class DyeingReceipt(Document):
 	def validate(self):
+		# Color is chosen per row (default = the color the roll was issued for): Color Batch, Rate and Wastage % follow it
+		for row in self.items or []:
+			resolve_color_fields(row)
 		self.validate_rolls()
 		self.recalculate_totals()
 

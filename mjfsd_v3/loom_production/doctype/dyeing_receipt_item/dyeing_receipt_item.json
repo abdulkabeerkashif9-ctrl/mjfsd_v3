@@ -60,9 +60,10 @@
    "fieldtype": "Link",
    "label": "Color",
    "options": "Color",
-   "read_only": 1,
+   "reqd": 1,
    "in_list_view": 1,
-   "columns": 2
+   "columns": 2,
+   "description": "Defaults to the color the roll was issued for. Change it to the color it was dyed to; only colors on the Sales Order can be chosen."
   },
   {
    "fieldname": "gross_weight",
