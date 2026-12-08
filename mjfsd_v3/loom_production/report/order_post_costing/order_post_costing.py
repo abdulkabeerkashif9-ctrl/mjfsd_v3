@@ -141,13 +141,14 @@ def execute(filters=None):
 	if biggest:
 		summary.append({"value": pct(totals[biggest], total_cost), "label": _("Largest Share: {0}").format(_(label_of[biggest])), "datatype": "Percent", "indicator": "Purple"})
 
+	# pie chart: share of every stage in the average Final Cost / Pc, percentages in the labels
+	final_avg = final["avg"]
 	chart = {
 		"data": {
-			"labels": [it.item_name or it.item_code for it in items],
-			"datasets": [{"name": _(lbl), "values": [r2(per_pc(k, a)) for a in articles]} for k, lbl in PARTICULARS],
+			"labels": ["%s (%s%%)" % (_(lbl).replace(" / Pcs", ""), pct(avg_pc[k], final_avg)) for k, lbl in PARTICULARS],
+			"datasets": [{"name": _("Cost / Pc"), "values": [r2(avg_pc[k]) for k, _lbl in PARTICULARS]}],
 		},
-		"type": "bar",
-		"barOptions": {"stacked": 1},
+		"type": "pie",
 		"colors": ["#2e86c1", "#8e44ad", "#16a085", "#e67e22", "#c0392b", "#7f8c8d"],
 	}
 	message = _("Cost per piece = actual cost booked at the stage / pieces produced by that stage. Yarn and Sizing use the Sizing Receipts (warp yarn value and sizing charges), "

@@ -1,11 +1,20 @@
 {%- set _company = doc.company or frappe.db.get_single_value('Global Defaults', 'default_company') -%}
-{%- set _co = frappe.get_cached_doc('Company', _company) if _company else None -%}
-{%- set _addr = (frappe.call('frappe.contacts.doctype.address.address.get_company_address', company=_company) or {}) if _company else {} -%}
+{%- set _co = frappe.db.get_value('Company', _company, ['company_logo', 'phone_no', 'email', 'website', 'tax_id'], as_dict=True) if _company else None -%}
+{%- set _links = frappe.get_all('Dynamic Link', filters={'link_doctype': 'Company', 'link_name': _company, 'parenttype': 'Address'}, fields=['parent']) if _company else [] -%}
+{%- set _ad = namespace(text='') -%}
+{%- for _l in _links -%}
+{%- if not _ad.text -%}
+{%- set _a = frappe.db.get_value('Address', _l.parent, ['address_line1', 'address_line2', 'city', 'state', 'pincode', 'country', 'disabled'], as_dict=True) -%}
+{%- if _a and not _a.disabled -%}
+{%- set _ad.text = ([_a.address_line1, _a.address_line2, _a.city, _a.state, _a.pincode, _a.country] | select) | join(', ') -%}
+{%- endif -%}
+{%- endif -%}
+{%- endfor -%}
 {% if doc.docstatus == 2 %}<div class="wm">CANCELLED</div>{% elif doc.docstatus == 0 %}<div class="wm">DRAFT</div>{% endif %}
 <table class="hdr"><tr>
 <td style="width:18%">{% if _co and _co.company_logo %}<img class="logo" src="{{ _co.company_logo }}">{% endif %}</td>
 <td style="width:52%"><div class="co-name">{{ _company or '' }}</div>
-<div class="co-addr">{{ (_addr.company_address_display or '') | striptags if _addr.company_address_display else '' }}{% if _co and _co.phone_no %}<br>Tel: {{ _co.phone_no }}{% endif %}{% if _co and _co.email %} &nbsp; {{ _co.email }}{% endif %}{% if _co and _co.website %}<br>{{ _co.website }}{% endif %}{% if _co and _co.tax_id %}<br>NTN/Tax ID: {{ _co.tax_id }}{% endif %}</div></td>
+<div class="co-addr">{{ _ad.text }}{% if _co and _co.phone_no %}<br>Tel: {{ _co.phone_no }}{% endif %}{% if _co and _co.email %} &nbsp; {{ _co.email }}{% endif %}{% if _co and _co.website %}<br>{{ _co.website }}{% endif %}{% if _co and _co.tax_id %}<br>NTN/Tax ID: {{ _co.tax_id }}{% endif %}</div></td>
 <td style="width:30%; text-align:right"><b style="font-size:13px">{{ doc.name }}</b><br>{{ frappe.utils.formatdate(doc.get('posting_date') or doc.get('transaction_date') or doc.get('date') or doc.creation) }}</td>
 </tr></table>
 {%- macro colsum(rows, f) -%}{%- set ns = namespace(t=0) -%}{%- for r in rows -%}{%- set ns.t = ns.t + (r.get(f) or 0) -%}{%- endfor -%}{{ '{:,.2f}'.format(ns.t) }}{%- endmacro -%}
