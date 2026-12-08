@@ -1,0 +1,49 @@
+<script>
+(function () {
+	var root = document.querySelector(".pf");
+	if (!root) { return; }
+
+	// 1. a column whose cells are all empty / zero is dropped from the table
+	Array.prototype.forEach.call(root.querySelectorAll("table.grid"), function (t) {
+		var heads = t.querySelectorAll("thead th");
+		var rows = t.querySelectorAll("tbody tr:not(.tot)");
+		for (var c = heads.length - 1; c > 0; c--) {
+			var used = false;
+			Array.prototype.forEach.call(rows, function (r) {
+				var cell = r.children[c];
+				var v = cell ? cell.textContent.replace(/[\s,]/g, "") : "";
+				if (v !== "" && !/^0(\.0+)?$/.test(v)) { used = true; }
+			});
+			if (!used && rows.length) {
+				heads[c].style.display = "none";
+				Array.prototype.forEach.call(t.querySelectorAll("tr"), function (r) { if (r.children[c]) { r.children[c].style.display = "none"; } });
+			}
+		}
+	});
+
+	// 2. a section heading with no rows under it is removed
+	Array.prototype.forEach.call(root.querySelectorAll("h4"), function (h) {
+		var next = h.nextElementSibling;
+		if (next && next.classList.contains("grid") && !next.querySelector("tbody tr")) { h.style.display = "none"; next.style.display = "none"; }
+	});
+
+	// 3. a table wider than the page is shrunk step by step until it fits
+	Array.prototype.forEach.call(root.querySelectorAll("table.grid"), function (t) {
+		var size = 11;
+		t.style.tableLayout = "auto";
+		while (t.scrollWidth > root.clientWidth + 1 && size > 7) {
+			size -= 0.5;
+			t.style.fontSize = size + "px";
+		}
+	});
+
+	// 4. row numbers stay in step when columns or rows were hidden
+	Array.prototype.forEach.call(root.querySelectorAll("table.grid"), function (t) {
+		var n = 0;
+		Array.prototype.forEach.call(t.querySelectorAll("tbody tr:not(.tot)"), function (r) {
+			var first = r.children[0];
+			if (first && first.classList.contains("c") && /^\d+$/.test(first.textContent.trim())) { first.textContent = ++n; }
+		});
+	});
+})();
+</script>

@@ -27,6 +27,8 @@ FORMATS = {
 	"sales_invoice": ("MJ Sales Invoice", "Sales Invoice"),
 	"purchase_invoice": ("MJ Purchase Invoice", "Purchase Invoice"),
 	"stock_entry": ("MJ Yarn Issuance (Sizing / Weaving)", "Stock Entry"),
+	# report print format: (name, ref doctype, report)
+	"order_post_costing": ("MJ Order Post Costing", "Sales Order", "Order Post Costing"),
 }
 
 
@@ -40,11 +42,14 @@ def build_html(stem):
 		.replace("<!--HEADER_NOTITLE-->", header)
 		.replace("<!--HEADER-->", header + title)
 		.replace("<!--SIGN-->", read("_sign.html"))
+		.replace("<!--JS-->", read("_js.html"))
 	)
 
 
 def sync():
-	for stem, (name, doctype) in FORMATS.items():
+	for stem, spec in FORMATS.items():
+		name, doctype = spec[0], spec[1]
+		report = spec[2] if len(spec) > 2 else None
 		try:
 			if not frappe.db.exists("DocType", doctype):
 				continue
@@ -53,6 +58,8 @@ def sync():
 				"name": name, "doc_type": doctype, "print_format_type": "Jinja", "custom_format": 1, "standard": "No", "disabled": 0,
 				"raw_printing": 0, "align_labels_right": 0, "show_section_headings": 0, "line_breaks": 0, "html": build_html(stem),
 			})
+			if report:  # a print format for a script report
+				doc.update({"print_format_for": "Report", "report": report})
 			doc.flags.ignore_permissions = True
 			doc.save()
 			frappe.db.commit()

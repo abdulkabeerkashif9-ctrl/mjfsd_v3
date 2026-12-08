@@ -1,0 +1,52 @@
+{#- Report print format for "Order Post Costing": Jinja gets `columns`, `data` and `filters` of the report -#}
+{%- set _company = frappe.db.get_single_value('Global Defaults', 'default_company') -%}
+{%- set _so = filters.get('sales_order') if filters else '' -%}
+{%- set _rows = data or [] -%}
+<style>@page { size: A4 landscape; margin: 10mm; }</style>
+<!--CSS-->
+<div class="pf">
+<table class="hdr"><tr>
+<td style="width:60%"><div class="co-name">{{ _company or '' }}</div></td>
+<td style="width:40%; text-align:right"><b>{{ _so }}</b><br>{{ frappe.utils.formatdate(frappe.utils.nowdate()) }}</td>
+</tr></table>
+<div class="doc-title">ORDER POST COSTING</div>
+
+{%- if _so -%}
+{%- set _cust = frappe.db.get_value('Sales Order', _so, ['customer_name', 'transaction_date', 'delivery_date'], as_dict=True) -%}
+{%- if _cust -%}
+<table class="meta"><tr>
+<td class="k">Sales Order</td><td class="v">{{ _so }}</td>
+<td class="k">Customer</td><td class="v">{{ _cust.customer_name }}</td>
+</tr><tr>
+<td class="k">Order Date</td><td class="v">{{ frappe.utils.formatdate(_cust.transaction_date) }}</td>
+<td class="k">Delivery Date</td><td class="v">{{ frappe.utils.formatdate(_cust.delivery_date) }}</td>
+</tr></table>
+{%- endif -%}
+{%- endif -%}
+
+<h4>Cost per piece by article</h4>
+<table class="grid">
+<thead><tr>
+{%- for col in columns -%}
+<th class="{{ '' if loop.first else 'r' }}">{{ col.label }}</th>
+{%- endfor -%}
+</tr></thead>
+<tbody>
+{%- for row in _rows -%}
+<tr class="{{ 'tot' if row.get('final_row') else '' }}">
+{%- for col in columns -%}
+{%- set _v = row.get(col.fieldname) -%}
+<td class="{{ '' if loop.first else 'r' }}">
+{%- if loop.first -%}{{ _v or '' }}{%- else -%}{{ frappe.utils.fmt_money(_v or 0, 2) if _v is not none else '' }}{%- endif -%}
+</td>
+{%- endfor -%}
+</tr>
+{%- endfor -%}
+</tbody>
+</table>
+
+<div class="note">Cost per piece = actual cost booked at the stage / pieces produced by that stage.</div>
+<table class="sign"><tr><td>Prepared By</td><td class="gap"></td><td>Checked By</td><td class="gap"></td><td>Approved By</td></tr></table>
+<div class="stamp">Printed on {{ frappe.utils.format_datetime(frappe.utils.now_datetime()) }}</div>
+</div>
+<!--JS-->

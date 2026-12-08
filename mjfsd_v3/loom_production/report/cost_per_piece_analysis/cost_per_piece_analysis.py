@@ -66,7 +66,7 @@ def execute(filters=None):
 				"stitch": flt(ct.cutting_charges), "sp": flt(ct.stitching_charges) + flt(ct.packing_charges), "acc": flt(ct.trims_charges)}
 			pc["total"] = flt(ct.total_cost)
 		elif fr and (flt(fr.finish_weight) or flt(fr.weaving_charges_per_lbs) or flt(fr.dyeing_charges_per_lbs)):
-			lbs = flt(fr.finish_weight) / 12 if fr.uom == "LBS/Dozen" else flt(fr.finish_weight) / 1000 * 2.2046
+			lbs = (flt(fr.finish_weight) / 12 if fr.uom == "LBS/Dozen" else flt(fr.finish_weight) / 1000 * 2.2046) * (1 + flt(fr.dyeing_wastage_percent) / 100)
 			factor = (1 + flt(fr.dyeing_wastage_percent) / 100) * (1 + flt(fr.weaving_wastage_percent) / 100)
 			pc = {"yarn": yarn.get((sheet, ln.item_code), 0.0) * factor, "weaving": flt(fr.weaving_charges_per_lbs) * lbs, "dyeing": flt(fr.dyeing_charges_per_lbs) * lbs,
 				"stitch": 0.0, "sp": flt(fr.stitching_and_packing_charges_per_lbs) * lbs, "acc": flt(fr.trims_charges)}

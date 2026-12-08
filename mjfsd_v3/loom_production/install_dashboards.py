@@ -27,7 +27,7 @@ CHARTS = [
 ]
 
 REPORTS = [
-	("Cost per Piece Analysis", "Sales Order"), ("Order Fulfilment", "Sales Order"), ("WIP by Stage", "Sales Order"), ("Order Pipeline Summary", "Sales Order"),
+	("Cost per Piece Analysis", "Sales Order"), ("Order Post Costing", "Sales Order"), ("Order Fulfilment", "Sales Order"), ("WIP by Stage", "Sales Order"), ("Order Pipeline Summary", "Sales Order"),
 	("Loom Performance", "Daily Loom Production"), ("Quality Mix", "Sales Order"), ("Yarn Consumption vs Plan", "Sales Order"), ("Dyeing Report", "Dyeing Receipt"),
 	("Beam Status", "Sizing Receipt"), ("Supplier Performance", "Supplier"),
 ]
