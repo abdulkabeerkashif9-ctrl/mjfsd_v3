@@ -7,6 +7,7 @@ after_migrate = [
 	"mjfsd_v3.loom_production.events.sales_order_ta.seed_defaults",
 	"mjfsd_v3.loom_production.install_dashboards.sync",
 	"mjfsd_v3.loom_production.install_print_formats.sync",
+	"mjfsd_v3.loom_production.install_charge_items.sync",
 ]
 
 app_name = "mjfsd_v3"
@@ -38,7 +39,15 @@ app_include_css = "/assets/mjfsd_v3/css/sizing_program.css"
 # page_js = {"page" : "public/js/file.js"}
 
 # include js in doctype views
-# doctype_js = {"doctype" : "public/js/doctype.js"}
+# 'Create Purchase Invoice' on the job-work receipts and 'Get Items from' on Purchase Invoice
+doctype_js = {
+	"Purchase Invoice": "public/js/purchase_invoice_charges.js",
+	"Sizing Receipt": "public/js/receipt_create_pinv.js",
+	"Weaving Receipt": "public/js/receipt_create_pinv.js",
+	"Dyeing Receipt": "public/js/receipt_create_pinv.js",
+	"Long Hemming": "public/js/receipt_create_pinv.js",
+	"Stitching and Finishing": "public/js/receipt_create_pinv.js",
+}
 # doctype_list_js = {"doctype" : "public/js/doctype_list.js"}
 # doctype_tree_js = {"doctype" : "public/js/doctype_tree.js"}
 # doctype_calendar_js = {"doctype" : "public/js/doctype_calendar.js"}

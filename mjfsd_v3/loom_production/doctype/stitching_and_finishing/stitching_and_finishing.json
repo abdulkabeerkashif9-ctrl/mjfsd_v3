@@ -6,6 +6,7 @@
  "engine": "InnoDB",
  "field_order": [
   "supplier",
+  "stitching_rate",
   "date",
   "department",
   "column_break_1",
@@ -192,6 +193,13 @@
    "no_copy": 1,
    "print_hide": 1,
    "read_only": 1
+  },
+  {
+   "fieldname": "stitching_rate",
+   "fieldtype": "Currency",
+   "label": "Stitching Rate (per Pc)",
+   "mandatory_depends_on": "eval:doc.supplier",
+   "description": "Rate billed by the supplier per piece (used by Create Purchase Invoice)"
   }
  ],
  "index_web_pages_for_search": 1,

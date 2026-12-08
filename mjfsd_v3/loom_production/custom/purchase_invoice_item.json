@@ -1,0 +1,21 @@
+{
+ "custom_fields": [
+  {
+   "dt": "Purchase Invoice Item",
+   "doctype": "Custom Field",
+   "name": "Purchase Invoice Item-custom_receipt_reference",
+   "fieldname": "custom_receipt_reference",
+   "fieldtype": "Data",
+   "label": "Receipt Reference",
+   "insert_after": "item_name",
+   "read_only": 1,
+   "in_list_view": 1,
+   "no_copy": 1
+  }
+ ],
+ "custom_perms": [],
+ "doctype": "Purchase Invoice Item",
+ "links": [],
+ "property_setters": [],
+ "sync_on_migrate": 1
+}

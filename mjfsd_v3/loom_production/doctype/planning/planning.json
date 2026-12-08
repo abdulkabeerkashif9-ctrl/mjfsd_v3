@@ -102,6 +102,70 @@
    "fieldtype": "Table",
    "label": "Weaving",
    "options": "Planning Weaving"
+  },
+  {
+   "fieldname": "tab_sizing",
+   "fieldtype": "Tab Break",
+   "label": "Sizing"
+  },
+  {
+   "fieldname": "fetch_sizing",
+   "fieldtype": "Button",
+   "label": "Fetch Sizing"
+  },
+  {
+   "fieldname": "sizing",
+   "fieldtype": "Table",
+   "label": "Sizing",
+   "options": "Planning Sizing"
+  },
+  {
+   "fieldname": "tab_dyeing",
+   "fieldtype": "Tab Break",
+   "label": "Dyeing"
+  },
+  {
+   "fieldname": "fetch_dyeing",
+   "fieldtype": "Button",
+   "label": "Fetch Dyeing"
+  },
+  {
+   "fieldname": "dyeing",
+   "fieldtype": "Table",
+   "label": "Dyeing",
+   "options": "Planning Dyeing"
+  },
+  {
+   "fieldname": "tab_hemming",
+   "fieldtype": "Tab Break",
+   "label": "Hemming"
+  },
+  {
+   "fieldname": "fetch_hemming",
+   "fieldtype": "Button",
+   "label": "Fetch Hemming"
+  },
+  {
+   "fieldname": "hemming",
+   "fieldtype": "Table",
+   "label": "Hemming",
+   "options": "Planning Hemming"
+  },
+  {
+   "fieldname": "tab_stitching",
+   "fieldtype": "Tab Break",
+   "label": "Stitching & Finishing"
+  },
+  {
+   "fieldname": "fetch_stitching",
+   "fieldtype": "Button",
+   "label": "Fetch Stitching"
+  },
+  {
+   "fieldname": "stitching",
+   "fieldtype": "Table",
+   "label": "Stitching & Finishing",
+   "options": "Planning Stitching"
   }
  ],
  "field_order": [
