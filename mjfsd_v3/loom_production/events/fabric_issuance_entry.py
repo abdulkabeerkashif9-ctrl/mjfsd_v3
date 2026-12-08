@@ -142,9 +142,10 @@ def _taken(exclude_fie=None):
 
 
 @frappe.whitelist()
-def get_rolls(sales_order, item_code, weaving_contract=None, exclude_fie=None):
+def get_rolls(sales_order, item_code, weaving_contract=None, exclude_fie=None, finish_weight=None):
 	"""Rolls created for this item against this Sales Order (Daily Loom Production + Weaving Receipt), not yet issued on another FIE."""
 	args = {"so": sales_order or "", "item": item_code, "wc": weaving_contract or ""}
+	finish_weight = flt(finish_weight)
 	taken = _taken(exclude_fie)
 	out = []
 	for source_doctype, sql in (("Daily Loom Production", DLP_ROLLS), ("Weaving Receipt", WR_ROLLS)):
@@ -158,7 +159,8 @@ def get_rolls(sales_order, item_code, weaving_contract=None, exclude_fie=None):
 					"source_name": r.source_name,
 					"roll_no": str(r.roll_no).strip(),
 					"pcs": flt(r.pcs),
-					"weight_kg": flt(r.weight_kg),
+					# Weight (Kg) = TCS finish weight (g) x pcs / 1000 (source weight only when there is no TCS weight)
+					"weight_kg": finish_weight * flt(r.pcs) / 1000 if finish_weight else flt(r.weight_kg),
 				}
 			)
 	return out
@@ -170,7 +172,7 @@ def _rolls_of(doc, row_key):
 
 
 def apply_row_totals(doc):
-	"""Row figures follow the picked rolls: Rolls text, Qty = pieces, Weight (Kg) = sum, Weight (LBS) = Kg x 2.2046."""
+	"""Row figures follow the picked rolls: Rolls text, Qty = pieces, Weight (Kg) = sum of (TCS finish weight x pcs) / 1000, Weight (LBS) = Kg x 2.2046."""
 	for row in doc.get("items") or []:
 		if not row.get("row_key"):
 			row.row_key = frappe.generate_hash(length=10)
@@ -178,6 +180,9 @@ def apply_row_totals(doc):
 		if rolls:
 			row.rolls = ", ".join(r.roll_no for r in rolls)
 			row.qty = sum(flt(r.pcs) for r in rolls)
+			if flt(row.get("finish_weight")):
+				for r in rolls:
+					r.weight_kg = flt(row.finish_weight) * flt(r.pcs) / 1000
 			row.weight_kg = sum(flt(r.weight_kg) for r in rolls)
 		else:
 			row.rolls = ""
@@ -232,7 +237,7 @@ def validate_entry(doc):
 
 def validate_before_submit(doc):
 	for row in doc.items:
-		missing = [r.roll_no for r in _rolls_of(doc, row.get("row_key")) if flt(r.weight_kg) <= 0]
+		missing = [r.roll_no for r in _rolls_of(doc, row.get("row_key")) if flt(r.weight_kg) <= 0] if not flt(row.get("finish_weight")) else []
 		if missing:
 			frappe.throw(
 				_("Row {0} ({1}): these rolls have no weight: {2}. Enter the weight on their Daily Loom Production (Weight (Kg) or Total Greige Weight (Scale)) / Weaving Receipt, then pick the rolls again.").format(

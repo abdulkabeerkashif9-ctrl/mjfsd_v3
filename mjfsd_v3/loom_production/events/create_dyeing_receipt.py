@@ -156,9 +156,16 @@ def get_issued_rolls(supplier, exclude_receipt=None):
 		)
 	}
 	out = []
+	tcs_weights = {}
 	for r in rows:
 		if r.fie_roll_ref in taken:
 			continue
+		# Weight (Kg) = (TCS finish weight x pcs) / 1000, LBS = Kg x 2.2046 (issued weight only when the TCS has none)
+		key = (r.towel_costing_sheet, r.item_code)
+		if key not in tcs_weights:
+			tcs_weights[key] = flt(get_tcs_finish_weight(*key))
+		if tcs_weights[key]:
+			r.weight_kg = tcs_weights[key] * flt(r.pcs) / 1000
 		r.weight_lbs = flt(r.weight_kg) * 2.2046
 		dci = r.dyeing_contract_item and frappe.db.get_value(
 			"Dyeing Contract Item", r.dyeing_contract_item, ["rate", "dyeing_wastage_percent"], as_dict=True
