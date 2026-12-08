@@ -1,0 +1,8 @@
+{% set doc_title = 'DYED FABRIC ISSUANCE' %}{% set sign_last = 'Receiver (Hemming)' %}
+<style>@page { size: A4 portrait; margin: 10mm; }</style>
+<!--CSS-->
+<div class="pf">
+<!--HEADER-->
+<table class="meta"><tr><td class="k">Date</td><td class="v">{{ doc.get_formatted('date') }}</td><td class="k">Total Issued (Pcs)</td><td class="v">{{ doc.get_formatted('total_fabric_issued') }}</td></tr><tr><td class="k">Source Warehouse</td><td class="v">{{ doc.get_formatted('source_warehouse') }}</td><td class="k">Target Warehouse</td><td class="v">{{ doc.get_formatted('target_warehouse') }}</td></tr></table>{% if doc.get('items') %}<h4>Issuance Details</h4><table class="grid"><thead><tr><th style="width:22px">#</th><th>Roll #</th><th>Item</th><th>Color</th><th>Sales Order</th><th class="r">Rolls</th><th class="r">Weight (LBS)</th><th class="r">Pcs</th></tr></thead><tbody>{% for row in doc.get('items') %}<tr><td class="c">{{ loop.index }}</td><td>{{ row.get_formatted('roll_no') }}</td><td>{{ row.get_formatted('item') }}</td><td>{{ row.get_formatted('color') }}</td><td>{{ row.get_formatted('sales_order') }}</td><td class="r">{{ row.get_formatted('rolls') }}</td><td class="r">{{ row.get_formatted('weight_kg') }}</td><td class="r">{{ row.get_formatted('pcs') }}</td></tr>{% endfor %}<tr class="tot"><td></td><td>Total</td><td></td><td></td><td></td><td class="r">{{ colsum(doc.get('items'), 'rolls') }}</td><td class="r">{{ colsum(doc.get('items'), 'weight_kg') }}</td><td class="r">{{ colsum(doc.get('items'), 'pcs') }}</td></tr></tbody></table>{% endif %}
+<!--SIGN-->
+</div>

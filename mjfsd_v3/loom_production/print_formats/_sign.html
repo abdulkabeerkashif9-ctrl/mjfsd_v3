@@ -1,0 +1,7 @@
+<table class="sign"><tr>
+<td>{{ frappe.get_cached_value('User', doc.owner, 'full_name') or doc.owner }}<br>Prepared By</td><td class="gap"></td>
+<td>Checked By</td><td class="gap"></td>
+<td>Approved By</td><td class="gap"></td>
+<td>{{ sign_last or 'Received By' }}</td>
+</tr></table>
+<div class="stamp">Printed on {{ frappe.utils.format_datetime(frappe.utils.now_datetime()) }}</div>

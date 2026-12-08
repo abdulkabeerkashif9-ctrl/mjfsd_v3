@@ -1,0 +1,11 @@
+{%- set _company = doc.company or frappe.defaults.get_global_default('company') -%}
+{%- set _co = frappe.get_cached_doc('Company', _company) if _company else None -%}
+{%- set _addr = (frappe.call('frappe.contacts.doctype.address.address.get_company_address', _company) or {}) if _company else {} -%}
+{% if doc.docstatus == 2 %}<div class="wm">CANCELLED</div>{% elif doc.docstatus == 0 %}<div class="wm">DRAFT</div>{% endif %}
+<table class="hdr"><tr>
+<td style="width:18%">{% if _co and _co.company_logo %}<img class="logo" src="{{ _co.company_logo }}">{% endif %}</td>
+<td style="width:52%"><div class="co-name">{{ _company or '' }}</div>
+<div class="co-addr">{{ (_addr.company_address_display or '') | striptags if _addr.company_address_display else '' }}{% if _co and _co.phone_no %}<br>Tel: {{ _co.phone_no }}{% endif %}{% if _co and _co.email %} &nbsp; {{ _co.email }}{% endif %}{% if _co and _co.website %}<br>{{ _co.website }}{% endif %}{% if _co and _co.tax_id %}<br>NTN/Tax ID: {{ _co.tax_id }}{% endif %}</div></td>
+<td style="width:30%; text-align:right"><span class="tag">{{ doc.doctype }}</span><br><b style="font-size:13px">{{ doc.name }}</b><br>{{ frappe.utils.formatdate(doc.get('posting_date') or doc.get('transaction_date') or doc.get('date') or doc.creation) }}</td>
+</tr></table>
+{%- macro colsum(rows, f) -%}{%- set ns = namespace(t=0) -%}{%- for r in rows -%}{%- set ns.t = ns.t + (r.get(f) or 0) -%}{%- endfor -%}{{ '{:,.2f}'.format(ns.t) }}{%- endmacro -%}

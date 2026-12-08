@@ -6,6 +6,7 @@ after_migrate = [
 	"mjfsd_v3.loom_production.blocks.install_blocks.sync",
 	"mjfsd_v3.loom_production.events.sales_order_ta.seed_defaults",
 	"mjfsd_v3.loom_production.install_dashboards.sync",
+	"mjfsd_v3.loom_production.install_print_formats.sync",
 ]
 
 app_name = "mjfsd_v3"
