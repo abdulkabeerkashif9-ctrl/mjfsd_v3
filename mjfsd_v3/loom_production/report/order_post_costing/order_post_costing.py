@@ -2,9 +2,10 @@
 
 Columns = the articles of the Sales Order; rows = cost per piece of each stage. Every figure is the actual cost booked at that stage
 divided by the pieces that stage produced for the article:
-  Yarn       = value of yarn on the Sizing Receipts           / pcs woven
+  Yarn       = warp yarn on the Sizing Receipts (valuation rate when the receipt has none) + weft yarn consumed on the
+               Weaving Receipt Manufacture Stock Entries                                   / pcs woven
   Sizing     = sizing charges on the Sizing Receipts          / pcs woven
-  Weaving    = sum of Unit Price on Daily Loom Production     / pcs woven
+  Weaving    = Unit Price on Daily Loom Production + actual lbs x Weaving Rate Per Lbs of external Weaving Receipts / pcs woven
   Dyeing     = amount on Dyeing Receipt rows                  / pcs dyed
   Hemming    = (A + B qty) x Hemming Rate on Long Hemming     / pcs hemmed
   Stitching  = Total Qty x Stitching Rate on Stitching & Finishing / pcs finished
@@ -26,6 +27,18 @@ PARTICULARS = [
 ]
 # stage that supplies the piece count of each cost row
 BASIS = {"yarn": "woven", "sizing": "woven", "weaving": "woven", "dyeing": "dyed", "hemming": "hemmed", "stitching": "finished"}
+
+
+def _valuation_rate(item_code, cache):
+	"""Item valuation rate, else the last non-zero valuation rate on the Stock Ledger."""
+	if item_code not in cache:
+		rate = flt(frappe.db.get_value("Item", item_code, "valuation_rate")) if item_code else 0
+		if not rate and item_code:
+			rows = q("select valuation_rate from `tabStock Ledger Entry` where item_code = %s and is_cancelled = 0 and ifnull(valuation_rate, 0) > 0 "
+				"order by posting_date desc, creation desc limit 1", (item_code,))
+			rate = flt(rows[0].valuation_rate) if rows else 0
+		cache[item_code] = rate
+	return cache[item_code]
 
 
 def execute(filters=None):
@@ -70,16 +83,44 @@ def execute(filters=None):
 	add(cost["stitching"], q("select i.finish_item as k, sum(i.total_qty * ifnull(s.stitching_rate, 0)) as v from `tabStitching and Finishing Item` i inner join `tabStitching and Finishing` s on s.name = i.parent "
 		"where s.docstatus = 1 and i.sales_order = %s group by i.finish_item", (so,)))
 
-	# Sizing Receipts: yarn value + sizing charges, by finished article when named, else shared by woven pieces
+	# Sizing Receipts: yarn value + sizing charges, by finished article when named, else shared by woven pieces.
+	# Yarn value = the receipt's Value of Yarn; when that is 0 (stock / free yarn with no rate on the receipt) the yarn lbs are
+	# costed at the yarn's valuation rate (Item, else its last Stock Ledger rate).
 	shared = {"yarn": 0.0, "sizing": 0.0}
-	for r in q("select ifnull(fabric_construction, '') as art, sum(ifnull(value_of_yarn, 0)) as yarn, sum(ifnull(sizing_amount, 0)) as sizing from `tabSizing Receipt` "
-		"where docstatus = 1 and sales_order = %s group by ifnull(fabric_construction, '')", (so,)):
+	rate_cache = {}
+	for r in q("select name, ifnull(fabric_construction, '') as art, ifnull(value_of_yarn, 0) as yarn, ifnull(sizing_amount, 0) as sizing, yarn_item, ifnull(lbs, 0) as lbs "
+		"from `tabSizing Receipt` where docstatus = 1 and sales_order = %s", (so,)):
+		yarn_value = flt(r.yarn)
+		if not yarn_value:
+			rows = q("select yarn_item, ifnull(lbs, 0) as lbs, ifnull(yarn_item_rate, 0) as rate from `tabSizing Receipt Yarn` where parent = %s", (r.name,)) or [
+				frappe._dict(yarn_item=r.yarn_item, lbs=r.lbs, rate=0)
+			]
+			yarn_value = sum(flt(x.lbs) * (flt(x.rate) or _valuation_rate(x.yarn_item, rate_cache)) for x in rows)
 		if r.art in cost["yarn"]:
-			cost["yarn"][r.art] += flt(r.yarn)
+			cost["yarn"][r.art] += yarn_value
 			cost["sizing"][r.art] += flt(r.sizing)
 		else:
-			shared["yarn"] += flt(r.yarn)
+			shared["yarn"] += yarn_value
 			shared["sizing"] += flt(r.sizing)
+
+	# Weft / other yarn consumed at weaving: the raw-material rows of the Manufacture Stock Entries of this order's Weaving Receipts,
+	# booked on the finished article of each entry (split by finished qty when an entry has several)
+	for se in q("select distinct se.name from `tabStock Entry` se where se.docstatus = 1 and ifnull(se.custom_weaving_receipt, '') != '' and se.custom_weaving_receipt in "
+		"(select i.parent from `tabWeaving Receipt Item` i where i.sales_order = %s)", (so,)):
+		lines = q("select item_code, qty, amount, ifnull(s_warehouse, '') as s_warehouse, ifnull(is_finished_item, 0) as fin from `tabStock Entry Detail` where parent = %s", (se.name,))
+		consumed = sum(flt(l.amount) for l in lines if l.s_warehouse and not l.fin)
+		made = {l.item_code: flt(l.qty) for l in lines if l.fin and l.item_code in cost["yarn"]}
+		total_made = sum(made.values())
+		for a, n in made.items():
+			cost["yarn"][a] += consumed * (n / total_made if total_made else 0)
+
+	# External weaving: Weaving Receipt Items woven under a contract that is not Internal (Internal is costed from Daily Loom Production)
+	# = actual lbs x the contract's Weaving Rate Per Lbs
+	for r in q("select i.finish_item as k, sum(ifnull(i.weight_actual_lbs, 0) * ifnull(wc.weaving_rate_per_lbs, 0)) as v from `tabWeaving Receipt Item` i "
+		"inner join `tabWeaving Receipt` w on w.name = i.parent inner join `tabWeaving Contract` wc on wc.name = i.weaving_contract "
+		"where w.docstatus = 1 and i.sales_order = %s and ifnull(wc.type, '') != 'Internal' group by i.finish_item", (so,)):
+		if r.k in cost["weaving"]:
+			cost["weaving"][r.k] += flt(r.v)
 	woven_total = sum(pcs["woven"].values())
 	for a in articles:
 		share = (pcs["woven"][a] / woven_total) if woven_total else (1.0 / len(articles) if articles else 0)
@@ -151,6 +192,6 @@ def execute(filters=None):
 		"type": "pie",
 		"colors": ["#2e86c1", "#8e44ad", "#16a085", "#e67e22", "#c0392b", "#7f8c8d"],
 	}
-	message = _("Cost per piece = actual cost booked at the stage / pieces produced by that stage. Yarn and Sizing use the Sizing Receipts (warp yarn value and sizing charges), "
-		"Weaving the Unit Price of Daily Loom Production, Dyeing the Dyeing Receipt amounts, Hemming the Long Hemming rate and Stitching the Stitching Rate of Stitching & Finishing.")
+	message = _("Cost per piece = actual cost booked at the stage / pieces produced by that stage. Yarn is the warp yarn on the Sizing Receipts (at valuation rate when the receipt has no rate) plus the weft yarn consumed by the Weaving Receipts, Sizing the sizing charges, "
+		"Weaving the Unit Price of Daily Loom Production plus external Weaving Receipts (actual lbs x contract rate), Dyeing the Dyeing Receipt amounts, Hemming the Long Hemming rate and Stitching the Stitching Rate of Stitching & Finishing.")
 	return columns, data, message, chart, summary
