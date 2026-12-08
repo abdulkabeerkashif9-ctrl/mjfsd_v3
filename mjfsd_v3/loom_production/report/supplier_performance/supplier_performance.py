@@ -22,7 +22,7 @@ def execute(filters=None):
 		where d.docstatus = 1 and d.date between %s and %s group by d.supplier""", args):
 		add("Dyeing", r.supplier, r.docs, r.pcs, "pcs", r.tat, pct(flt(r.issued_lbs) - flt(r.lbs), r.issued_lbs) if flt(r.issued_lbs) else 0, "Wastage %", (flt(r.amount) / flt(r.lbs)) if flt(r.lbs) else 0, r.amount)
 	for r in q(
-		"""select h.supplier, count(distinct h.name) as docs, sum(i.a_qty + i.b_qty) as pcs, sum(i.b_qty) as b, avg(h.hemming_rate) as rate, sum((i.a_qty + i.b_qty) * h.hemming_rate) as amount,
+		"""select h.supplier, count(distinct h.name) as docs, sum(i.a_qty + i.b_qty) as pcs, sum(i.b_qty) as b, avg(coalesce(nullif(i.hemming_rate, 0), h.hemming_rate, 0)) as rate, sum((i.a_qty + i.b_qty) * coalesce(nullif(i.hemming_rate, 0), h.hemming_rate, 0)) as amount,
 			avg(datediff(h.date, d.date)) as tat
 		from `tabLong Hemming Item` i inner join `tabLong Hemming` h on h.name = i.parent left join `tabDyed Fabric Issuance` d on d.name = h.dyed_fabric_issuance
 		where h.docstatus = 1 and h.date between %s and %s group by h.supplier""", args):

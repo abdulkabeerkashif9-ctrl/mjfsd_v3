@@ -25,7 +25,7 @@ def execute(filters=None):
 			inner join `tabDaily Loom Production` d on d.name = i.parent where d.docstatus = 1 and i.sales_order in (__IN__) group by i.sales_order""",
 		"dyeing": """select i.sales_order as k, sum(i.amount) as v from `tabDyeing Receipt Item` i inner join `tabDyeing Receipt` d on d.name = i.parent
 			where d.docstatus = 1 and i.sales_order in (__IN__) group by i.sales_order""",
-		"stitch": """select i.sales_order as k, sum((i.a_qty + i.b_qty) * ifnull(h.hemming_rate, 0)) as v from `tabLong Hemming Item` i
+		"stitch": """select i.sales_order as k, sum((i.a_qty + i.b_qty) * coalesce(nullif(i.hemming_rate, 0), h.hemming_rate, 0)) as v from `tabLong Hemming Item` i
 			inner join `tabLong Hemming` h on h.name = i.parent where h.docstatus = 1 and i.sales_order in (__IN__) group by i.sales_order""",
 	}.items():
 		actual[key] = {k: flt(v.v) for k, v in sum_by(sql, names).items()}

@@ -54,10 +54,13 @@ def _rows(doctype, doc):
 			out.append((flt(r.weight_received_lbs), flt(r.rate), _desc(r.item, r.color, ("Roll " + str(r.roll_no)) if r.roll_no else "", r.sales_order)))
 	elif doctype == "Long Hemming":
 		for r in doc.get("items") or []:
-			out.append((flt(r.a_qty) + flt(r.b_qty), flt(doc.hemming_rate), _desc(r.item, r.color, ("Roll " + str(r.roll_no)) if r.roll_no else "", r.sales_order)))
+			out.append((flt(r.a_qty) + flt(r.b_qty), flt(r.get("hemming_rate")) or flt(doc.get("hemming_rate")), _desc(r.item, r.color, ("Roll " + str(r.roll_no)) if r.roll_no else "", r.sales_order)))
 	elif doctype == "Stitching and Finishing":
 		for r in doc.get("items") or []:
-			out.append((flt(r.total_qty), flt(doc.get("stitching_rate")), _desc(r.finish_item, r.color, r.sales_order)))
+			desc = _desc(r.finish_item, r.color, r.sales_order)
+			out.append((flt(r.total_qty), flt(r.get("stitching_charges")) or flt(doc.get("stitching_rate")), desc))
+			if flt(r.get("packing_charges")):   # packing is billed on its own item
+				out.append((flt(r.total_qty), flt(r.packing_charges), desc, "Packing Charges"))
 	return [x for x in out if x[0]]
 
 
@@ -88,8 +91,8 @@ def lines_for(doctype, name, billed=None):
 	item, uom = CONFIG[doctype]
 	supplier = _supplier(doctype, doc)
 	return [
-		{"supplier": supplier, "item_code": item, "qty": qty, "uom": uom, "rate": rate, "description": desc, "custom_receipt_reference": name}
-		for qty, rate, desc in _rows(doctype, doc)
+		{"supplier": supplier, "item_code": x[3] if len(x) > 3 else item, "qty": x[0], "uom": uom, "rate": x[1], "description": x[2], "custom_receipt_reference": name}
+		for x in _rows(doctype, doc)
 	]
 
 
@@ -106,7 +109,7 @@ def get_billable_receipts(doctype, supplier=None):
 		party = _supplier(doctype, doc)
 		if supplier and party != supplier:
 			continue
-		rows = _rows(doctype, doc)
+		rows = [x for x in _rows(doctype, doc) if len(x) == 3]   # (packing lines repeat the same pieces)
 		out.append(
 			{"name": r.name, "date": str(doc.get("date") or ""), "supplier": party, "qty": sum(x[0] for x in rows), "rows": len(rows), "uom": CONFIG[doctype][1]}
 		)
@@ -130,7 +133,7 @@ def make_purchase_invoice(doctype, name):
 	if not lines[0]["supplier"]:
 		frappe.throw(_("No supplier found on {0} {1}.").format(doctype, name))
 	if doctype == "Stitching and Finishing" and not flt(lines[0]["rate"]):
-		frappe.throw(_("Set the Stitching Rate on {0} first.").format(name))
+		frappe.throw(_("Set the Stitching Charges on {0} first.").format(name))
 	pi = frappe.new_doc("Purchase Invoice")
 	pi.supplier = lines[0]["supplier"]
 	pi.posting_date = nowdate()

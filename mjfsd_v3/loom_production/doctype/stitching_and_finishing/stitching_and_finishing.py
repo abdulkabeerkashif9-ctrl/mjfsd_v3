@@ -1,6 +1,7 @@
 import frappe
 from frappe import _
 from frappe.model.document import Document
+from frappe.utils import flt
 
 from mjfsd_v3.loom_production.events.stitching_and_finishing import (
 	cancel_stock_entries,
@@ -16,6 +17,10 @@ from mjfsd_v3.loom_production.events.stitching_and_finishing import (
 class StitchingandFinishing(Document):
 	def validate(self):
 		check_not_already_used(self)
+		if self.supplier:
+			for row in self.items or []:
+				if not flt(row.get("stitching_charges")):
+					frappe.throw(_("Row {0}: Stitching Charges is required when a Supplier is selected.").format(row.idx))
 		problems = recalculate(self)
 		if problems and self.docstatus == 1:
 			frappe.throw(

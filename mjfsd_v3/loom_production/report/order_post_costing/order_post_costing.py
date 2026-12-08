@@ -8,8 +8,9 @@ divided by the pieces that stage produced for the article:
   Weaving    = Unit Price on Daily Loom Production + actual lbs x Weaving Rate Per Lbs of external Weaving Receipts / pcs woven
   Dyeing     = amount on Dyeing Receipt rows                  / pcs dyed
   Hemming    = (A + B qty) x Hemming Rate on Long Hemming     / pcs hemmed
-  Stitching  = Total Qty x Stitching Rate on Stitching & Finishing / pcs finished
-  Final Cost = sum of the six rows
+  Stitching  = Total Qty x (Stitching + Packing Charges) on Stitching & Finishing / pcs finished
+  Trims      = trims & accessories consumed on Stitching & Finishing / pcs finished
+  Final Cost = sum of the seven rows
 Sizing Receipts that name no finished article are shared between the articles by their woven pieces."""
 import frappe
 from frappe import _
@@ -24,9 +25,11 @@ PARTICULARS = [
 	("dyeing", "Dyeing Charges / Pcs"),
 	("hemming", "Hemming Charges / Pcs"),
 	("stitching", "Stitching & Finishing Charges / Pcs"),
+	("trims", "Trims & Accessories / Pcs"),
 ]
+SHORT = {"yarn": "Yarn", "sizing": "Sizing", "weaving": "Weaving", "dyeing": "Dyeing", "hemming": "Hemming", "stitching": "Stitching", "trims": "Trims"}
 # stage that supplies the piece count of each cost row
-BASIS = {"yarn": "woven", "sizing": "woven", "weaving": "woven", "dyeing": "dyed", "hemming": "hemmed", "stitching": "finished"}
+BASIS = {"yarn": "woven", "sizing": "woven", "weaving": "woven", "dyeing": "dyed", "hemming": "hemmed", "stitching": "finished", "trims": "finished"}
 
 
 def _valuation_rate(item_code, cache):
@@ -53,7 +56,7 @@ def execute(filters=None):
 		(so,),
 	)
 	articles = [i.item_code for i in items]
-	cost = {k: {a: 0.0 for a in articles} for k in ("yarn", "sizing", "weaving", "dyeing", "hemming", "stitching")}
+	cost = {k: {a: 0.0 for a in articles} for k in ("yarn", "sizing", "weaving", "dyeing", "hemming", "stitching", "trims")}
 	pcs = {k: {a: 0.0 for a in articles} for k in ("woven", "dyed", "hemmed", "finished")}
 
 	def add(target, rows, key="k", val="v"):
@@ -78,10 +81,19 @@ def execute(filters=None):
 		"where d.docstatus = 1 and i.sales_order = %s group by i.item", (so,)))
 	add(cost["dyeing"], q("select i.item as k, sum(i.amount) as v from `tabDyeing Receipt Item` i inner join `tabDyeing Receipt` d on d.name = i.parent "
 		"where d.docstatus = 1 and i.sales_order = %s group by i.item", (so,)))
-	add(cost["hemming"], q("select i.item as k, sum((i.a_qty + i.b_qty) * ifnull(h.hemming_rate, 0)) as v from `tabLong Hemming Item` i inner join `tabLong Hemming` h on h.name = i.parent "
+	add(cost["hemming"], q("select i.item as k, sum((i.a_qty + i.b_qty) * coalesce(nullif(i.hemming_rate, 0), h.hemming_rate, 0)) as v from `tabLong Hemming Item` i inner join `tabLong Hemming` h on h.name = i.parent "
 		"where h.docstatus = 1 and i.sales_order = %s group by i.item", (so,)))
-	add(cost["stitching"], q("select i.finish_item as k, sum(i.total_qty * ifnull(s.stitching_rate, 0)) as v from `tabStitching and Finishing Item` i inner join `tabStitching and Finishing` s on s.name = i.parent "
+	add(cost["stitching"], q("select i.finish_item as k, sum(i.total_qty * (coalesce(nullif(i.stitching_charges, 0), s.stitching_rate, 0) + ifnull(i.packing_charges, 0))) as v from `tabStitching and Finishing Item` i inner join `tabStitching and Finishing` s on s.name = i.parent "
 		"where s.docstatus = 1 and i.sales_order = %s group by i.finish_item", (so,)))
+
+	# Trims & accessories: raw-material lines (not the towel itself) of the Manufacture Stock Entries of each Stitching and Finishing
+	for sf in q("select distinct s.manufacture_stock_entries as v from `tabStitching and Finishing` s inner join `tabStitching and Finishing Item` i on i.parent = s.name "
+		"where s.docstatus = 1 and i.sales_order = %s", (so,)):
+		for se_name in [n.strip() for n in (sf.v or "").split("\n") if n.strip()]:
+			lines = q("select item_code, amount, ifnull(s_warehouse, '') as s_warehouse, ifnull(is_finished_item, 0) as fin from `tabStock Entry Detail` where parent = %s", (se_name,))
+			made = [l.item_code for l in lines if l.fin and l.item_code in cost["trims"]]
+			if made:
+				cost["trims"][made[0]] += sum(flt(l.amount) for l in lines if l.s_warehouse and not l.fin and l.item_code != made[0])
 
 	# Sizing Receipts: yarn value + sizing charges, by finished article when named, else shared by woven pieces.
 	# Yarn value = the receipt's Value of Yarn; when that is 0 (stock / free yarn with no rate on the receipt) the yarn lbs are
@@ -186,12 +198,12 @@ def execute(filters=None):
 	final_avg = final["avg"]
 	chart = {
 		"data": {
-			"labels": ["%s (%s%%)" % (_(lbl).replace(" / Pcs", ""), pct(avg_pc[k], final_avg)) for k, lbl in PARTICULARS],
+			"labels": ["%s %s%%" % (SHORT[k], pct(avg_pc[k], final_avg)) for k, _lbl in PARTICULARS],
 			"datasets": [{"name": _("Cost / Pc"), "values": [r2(avg_pc[k]) for k, _lbl in PARTICULARS]}],
 		},
 		"type": "pie",
-		"colors": ["#2e86c1", "#8e44ad", "#16a085", "#e67e22", "#c0392b", "#7f8c8d"],
+		"colors": ["#2e86c1", "#8e44ad", "#16a085", "#e67e22", "#c0392b", "#7f8c8d", "#f1c40f"],
 	}
 	message = _("Cost per piece = actual cost booked at the stage / pieces produced by that stage. Yarn is the warp yarn on the Sizing Receipts (at valuation rate when the receipt has no rate) plus the weft yarn consumed by the Weaving Receipts, Sizing the sizing charges, "
-		"Weaving the Unit Price of Daily Loom Production plus external Weaving Receipts (actual lbs x contract rate), Dyeing the Dyeing Receipt amounts, Hemming the Long Hemming rate and Stitching the Stitching Rate of Stitching & Finishing.")
+		"Weaving the Unit Price of Daily Loom Production plus external Weaving Receipts (actual lbs x contract rate), Dyeing the Dyeing Receipt amounts, Hemming the row rates of Long Hemming, Stitching the Stitching + Packing Charges of Stitching & Finishing and Trims the accessories consumed in Stitching & Finishing.")
 	return columns, data, message, chart, summary

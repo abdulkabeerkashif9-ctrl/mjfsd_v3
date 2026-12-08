@@ -16,9 +16,6 @@ frappe.ui.form.on("Long Hemming", {
 		frm.toggle_reqd("b_qty_warehouse", frm.doc.transfer_b_qty);
 	},
 
-	hemming_rate(frm) {
-		recalc_hemming_amount(frm);
-	}
 });
 
 frappe.ui.form.on("Long Hemming Item", {
@@ -27,6 +24,9 @@ frappe.ui.form.on("Long Hemming Item", {
 	},
 	b_qty(frm) {
 		recalc_hemming_amount(frm);
+	},
+	hemming_rate(frm) {
+		recalc_hemming_amount(frm);
 	}
 });
 
@@ -34,9 +34,9 @@ frappe.ui.form.on("Long Hemming Item", {
 function recalc_hemming_amount(frm) {
 	let total = 0;
 	(frm.doc.items || []).forEach((row) => {
-		total += flt(row.a_qty) + flt(row.b_qty);
+		total += (flt(row.a_qty) + flt(row.b_qty)) * (flt(row.hemming_rate) || flt(frm.doc.hemming_rate));
 	});
-	frm.set_value("total_hemming_amount", flt(frm.doc.hemming_rate) * total);
+	frm.set_value("total_hemming_amount", total);
 }
 
 function create_stitching_and_finishing(frm) {

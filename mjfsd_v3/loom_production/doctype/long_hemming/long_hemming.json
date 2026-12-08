@@ -45,7 +45,8 @@
   {
    "fieldname": "hemming_rate",
    "fieldtype": "Currency",
-   "label": "Hemming Rate (per Pcs)"
+   "label": "Hemming Rate (per Pcs)",
+   "hidden": 1
   },
   {
    "fieldname": "column_break_1",
@@ -105,7 +106,7 @@
    "label": "Hemming Amount",
    "read_only": 1,
    "no_copy": 1,
-   "description": "= Hemming Rate x total (A Qty + B Qty)"
+   "description": "= sum of each row's Hemming Rate x (A Qty + B Qty)"
   },
   {
    "fieldname": "section_break_items",

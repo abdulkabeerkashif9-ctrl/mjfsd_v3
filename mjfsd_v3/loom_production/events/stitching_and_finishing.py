@@ -4,6 +4,8 @@ import frappe
 from frappe import _
 from frappe.utils import flt
 
+from mjfsd_v3.loom_production.events.actual_charges import get_actual_charges
+
 # Stitching and Finishing - the last workstation after Long Hemming
 # (2026-09-26). ("Stitching & Finishing" in your spec - Frappe doesn't
 # allow "&" in a DocType name, so it's "Stitching and Finishing".)
@@ -78,14 +80,23 @@ def fill_from_long_hemming(doc, lh):
 	doc.b_qty_source_warehouse = lh.b_qty_warehouse if lh.transfer_b_qty else None
 	doc.set("items", [])
 
+	# rows of the same size and colour (item + colour + sales order + colour batch) become ONE row
+	grouped = {}
 	for row in lh.items or []:
 		a_qty, b_qty = flt(row.a_qty), flt(row.b_qty)
 		if not (a_qty or b_qty):
 			continue
+		key = (row.item, row.color, row.sales_order, row.color_batch)
+		g = grouped.setdefault(key, {"row": row, "a": 0.0, "b": 0.0})
+		g["a"] += a_qty
+		g["b"] += b_qty
 
+	for g in grouped.values():
+		row = g["row"]
 		so_item = _get_sales_order_item(row.sales_order, row.item, row.color)
 		tcs = so_item.get("custom_towel_costing_sheet") if so_item else None
 		finish = _get_tcs_finish_row(tcs, row.item)
+		charges = get_actual_charges(tcs, row.item)
 
 		doc.append(
 			"items",
@@ -94,8 +105,8 @@ def fill_from_long_hemming(doc, lh):
 				"color": row.color,
 				"finish_weight": flt(finish.get("finish_weight")) if finish else 0,
 				"weight_uom": finish.get("uom") if finish else None,
-				"a_qty": a_qty,
-				"b_qty": b_qty,
+				"a_qty": g["a"],
+				"b_qty": g["b"],
 				"pcs_per_pack": flt(so_item.get("custom_pcs_per_pack")) if so_item else 0,
 				"pack_per_ctn": flt(so_item.get("custom_pack_per_ctn")) if so_item else 0,
 				"sales_order": row.sales_order,
@@ -103,6 +114,9 @@ def fill_from_long_hemming(doc, lh):
 				"towel_costing_sheet": tcs,
 				"color_batch": row.color_batch,
 				"long_hemming_item": row.name,
+				# from the TCS Actual Charges table, editable
+				"stitching_charges": charges["stitching"],
+				"packing_charges": charges["packing"],
 			},
 		)
 

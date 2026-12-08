@@ -17,6 +17,8 @@
   "pcs_per_pack",
   "pack_per_ctn",
   "total_ctn",
+  "stitching_charges",
+  "packing_charges",
   "section_break_ref",
   "sales_order",
   "sales_order_item",
@@ -153,6 +155,18 @@
    "fieldtype": "Data",
    "label": "Long Hemming Item Row",
    "read_only": 1
+  },
+  {
+   "fieldname": "stitching_charges",
+   "fieldtype": "Currency",
+   "label": "Stitching Charges",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "packing_charges",
+   "fieldtype": "Currency",
+   "label": "Packing Charges",
+   "in_list_view": 1
   }
  ],
  "index_web_pages_for_search": 1,

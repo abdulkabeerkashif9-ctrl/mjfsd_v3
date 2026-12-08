@@ -7,6 +7,7 @@ ITEMS = [
 	("Dyeing Charges", "Lbs"),
 	("Hemming Charges", "Pcs"),
 	("Stitching & Finishing Charges", "Pcs"),
+	("Packing Charges", "Pcs"),
 ]
 
 

@@ -194,7 +194,7 @@
    "fieldname": "stitching_rate",
    "fieldtype": "Currency",
    "label": "Stitching Rate (per Pc)",
-   "mandatory_depends_on": "eval:doc.supplier"
+   "hidden": 1
   }
  ],
  "index_web_pages_for_search": 1,

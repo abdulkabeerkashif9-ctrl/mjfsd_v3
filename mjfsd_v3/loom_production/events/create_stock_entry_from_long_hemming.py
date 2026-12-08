@@ -141,12 +141,12 @@ def add_hemming_cost(lh, se):
 	over the incoming rows). Credited to the company's "Expenses Included
 	In Valuation" account - the supplier's Purchase Invoice for hemming
 	should be booked against that same account to clear it."""
-	rate = flt(lh.get("hemming_rate"))
-	if not rate:
-		return
-
+	# each Long Hemming row is charged at its own rate (old header rate as fallback)
 	total_qty = sum(flt(d.qty) for d in se.items)
-	amount = rate * total_qty
+	amount = 0.0
+	for r in lh.get("items") or []:
+		amount += (flt(r.a_qty) + flt(r.b_qty)) * (flt(r.get("hemming_rate")) or flt(lh.get("hemming_rate")))
+	rate = amount / total_qty if total_qty else 0
 	if not amount:
 		return
 
