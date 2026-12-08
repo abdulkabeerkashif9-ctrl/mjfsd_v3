@@ -88,7 +88,6 @@
    "fieldtype": "Float",
    "label": "AB Qty",
    "in_list_view": 1,
-   "description": "Defaults to the Sales Order Item's AB Qty when fetched via 'Create Dyeing Contract' - editable afterwards. Amount recalculates from Rate x this whenever it changes.",
    "columns": 1
   },
   {
@@ -105,8 +104,7 @@
    "fieldtype": "Float",
    "label": "SO Balance (AB Qty)",
    "read_only": 1,
-   "no_copy": 1,
-   "description": "AB Qty of this Sales Order row not yet assigned to any submitted Dyeing Contract, when this contract was created."
+   "no_copy": 1
   },
   {
    "fieldname": "dyeing_wastage_percent",
@@ -149,16 +147,14 @@
    "label": "Issued Qty (Pcs)",
    "read_only": 1,
    "no_copy": 1,
-   "in_list_view": 1,
-   "description": "Updated automatically by Issue Fabric - accumulates across multiple partial issues."
+   "in_list_view": 1
   },
   {
    "fieldname": "rolls_issued",
    "fieldtype": "Float",
    "label": "Rolls (Issued)",
    "read_only": 1,
-   "no_copy": 1,
-   "description": "Updated automatically by Issue Fabric - accumulates across multiple partial issues."
+   "no_copy": 1
   },
   {
    "fieldname": "weight_issued_kg",
@@ -166,7 +162,7 @@
    "label": "Weight (LBS) (Issued)",
    "read_only": 1,
    "no_copy": 1,
-   "description": "2026-09-28 - = (Issued Qty x TCS Finish Weight / 1000) x 2.2046. No longer manually entered/accumulated from Stock Entry."
+   "description": "= (Issued Qty x TCS Finish Weight / 1000) x 2.2046"
   },
   {
    "fieldname": "received_qty",
@@ -174,16 +170,14 @@
    "label": "Received Qty (Pcs)",
    "read_only": 1,
    "no_copy": 1,
-   "in_list_view": 1,
-   "description": "Updated automatically when a Dyeing Receipt referencing this row is submitted."
+   "in_list_view": 1
   },
   {
    "fieldname": "rolls_received",
    "fieldtype": "Float",
    "label": "Rolls (Received)",
    "read_only": 1,
-   "no_copy": 1,
-   "description": "Updated automatically when a Dyeing Receipt referencing this row is submitted. Can never exceed Rolls (Issued) - enforced on Dyeing Receipt submit."
+   "no_copy": 1
   },
   {
    "fieldname": "weight_received_kg",
@@ -191,7 +185,7 @@
    "label": "Weight (LBS) (Received)",
    "read_only": 1,
    "no_copy": 1,
-   "description": "2026-09-28 - = (Received Qty x TCS Finish Weight / 1000) x 2.2046."
+   "description": "= (Received Qty x TCS Finish Weight / 1000) x 2.2046"
   },
   {
    "fieldname": "column_break_2",
@@ -201,7 +195,6 @@
    "fieldname": "rate",
    "fieldtype": "Currency",
    "label": "Rate",
-   "description": "Agreed dyeing rate per unit with the supplier - entered manually.",
    "in_list_view": 1,
    "columns": 1
   },
@@ -210,7 +203,7 @@
    "fieldtype": "Currency",
    "label": "Amount",
    "read_only": 1,
-   "description": "= Rate x Order Qty (AB Qty).",
+   "description": "= Rate x Order Qty (AB Qty)",
    "in_list_view": 1,
    "columns": 1
   },
@@ -232,8 +225,7 @@
    "hidden": 1,
    "label": "Sales Order Item Row",
    "read_only": 1,
-   "no_copy": 1,
-   "description": "Internal - the Sales Order Item row this was fetched from."
+   "no_copy": 1
   },
   {
    "fieldname": "towel_costing_sheet",
@@ -248,8 +240,7 @@
    "label": "Greige Batch",
    "options": "Batch",
    "read_only": 1,
-   "no_copy": 1,
-   "description": "Internal - fetched from the Sales Order Item's Greige Batch. Used to tag the Greige batch consumed on Issue Fabric."
+   "no_copy": 1
   }
  ],
  "index_web_pages_for_search": 1,

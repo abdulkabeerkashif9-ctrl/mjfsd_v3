@@ -21,8 +21,7 @@
    "options": "Item",
    "in_list_view": 1,
    "columns": 2,
-   "reqd": 1,
-   "description": "Which Finish Item's Items rows this trim is consumed for."
+   "reqd": 1
   },
   {
    "fieldname": "item_code",
@@ -46,8 +45,7 @@
    "fieldtype": "Float",
    "label": "Qty",
    "in_list_view": 1,
-   "columns": 1,
-   "description": "Qty per Pcs / Pack / Ctn, from the Towel Costing Sheet's Trims table."
+   "columns": 1
   },
   {
    "fieldname": "qty_required",
@@ -55,8 +53,7 @@
    "label": "Qty Required",
    "read_only": 1,
    "in_list_view": 1,
-   "columns": 2,
-   "description": "Per Pcs: Qty x (A+B). Per Pack: Qty x (A+B) / Pcs per Pack. Per Ctn: Qty x Total Ctn - summed over every Items row of this Finish Item. Consumed on submit."
+   "columns": 2
   },
   {
    "fieldname": "uom",

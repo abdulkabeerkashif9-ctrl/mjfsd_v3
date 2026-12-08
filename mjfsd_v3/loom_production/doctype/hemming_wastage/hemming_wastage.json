@@ -24,8 +24,7 @@
    "fieldtype": "Float",
    "label": "Weight",
    "reqd": 1,
-   "in_list_view": 1,
-   "description": "Used directly as the Qty on the Material Receipt Stock Entry line for this row."
+   "in_list_view": 1
   },
   {
    "fieldname": "uom",

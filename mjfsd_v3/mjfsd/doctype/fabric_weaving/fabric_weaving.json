@@ -152,7 +152,6 @@
   },
   {
    "default": "0",
-   "description": "(READ SPACE\tX\tREAD COUNT)\t+\tEXTRA Add First\t+\tEXTRA Add Second",
    "fieldname": "ends",
    "fieldtype": "Float",
    "label": "Ends",
@@ -218,7 +217,7 @@
   },
   {
    "default": "0",
-   "description": "Bags  X  Weight Per Bag",
+   "description": "Bags X Weight Per Bag",
    "fieldname": "actual_consumption",
    "fieldtype": "Float",
    "label": "Actual Consumption",
@@ -234,7 +233,7 @@
   },
   {
    "default": "0",
-   "description": "Bags  X  Cones Per Bag",
+   "description": "Bags X Cones Per Bag",
    "fieldname": "actual_cones",
    "fieldtype": "Float",
    "label": "Actual Cones",
@@ -255,7 +254,7 @@
   },
   {
    "default": "0",
-   "description": "Lbs To Send  /  Weight Per Bag",
+   "description": "Lbs To Send / Weight Per Bag",
    "fieldname": "bags_to_send",
    "fieldtype": "Data",
    "label": "Bags To Send",
@@ -267,7 +266,7 @@
   },
   {
    "default": "0",
-   "description": "Bags To Send  X  Cones Per Bag",
+   "description": "Bags To Send X Cones Per Bag",
    "fieldname": "cones_to_send",
    "fieldtype": "Data",
    "label": "Cones To Send",
@@ -279,7 +278,7 @@
   },
   {
    "default": "0",
-   "description": "Cones To Send  -  Actual Cones",
+   "description": "Cones To Send - Actual Cones",
    "fieldname": "excess_cones",
    "fieldtype": "Data",
    "label": "Excess Cones",
@@ -297,7 +296,6 @@
   },
   {
    "default": "0",
-   "description": " (( Warp  *  ( Weight Per Bag / Cones Per Bag ) * 768.1 ) * (( 100-Reduce % ) / 100 )) / Repeat",
    "fieldname": "beam_length",
    "fieldtype": "Float",
    "label": "Beam Length",
@@ -360,7 +358,7 @@
   },
   {
    "default": "0",
-   "description": "(( Pick  *  Read Space)  /  768.1 ) / Weft",
+   "description": "(( Pick * Read Space) / 768.1 ) / Weft",
    "fieldname": "weft_consumption",
    "fieldtype": "Float",
    "label": "Weft Consumption",
@@ -368,7 +366,7 @@
   },
   {
    "default": "0",
-   "description": "Weft Consumption  *  Required Fabric",
+   "description": "Weft Consumption * Required Fabric",
    "fieldname": "required_yarn",
    "fieldtype": "Float",
    "label": "Required Yarn",

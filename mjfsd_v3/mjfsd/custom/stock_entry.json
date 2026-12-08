@@ -8,8 +8,7 @@
    "insert_after": "stock_entry_type",
    "dt": "Stock Entry",
    "read_only": 1,
-   "no_copy": 1,
-   "description": "Internal reference - set automatically when this Stock Entry is the Manufacture entry raised from a Weaving Receipt's submit."
+   "no_copy": 1
   },
   {
    "fieldname": "custom_dyeing_receipt",
@@ -19,8 +18,7 @@
    "insert_after": "custom_weaving_receipt",
    "dt": "Stock Entry",
    "read_only": 1,
-   "no_copy": 1,
-   "description": "Internal reference - set automatically when this Stock Entry is the Repack entry raised from a Dyeing Receipt's submit."
+   "no_copy": 1
   },
   {
    "fieldname": "custom_dyeing_contract",
@@ -30,8 +28,7 @@
    "insert_after": "custom_dyeing_receipt",
    "dt": "Stock Entry",
    "read_only": 1,
-   "no_copy": 1,
-   "description": "Internal reference - set automatically on the Material Transfer entry raised by Dyeing Contract's Issue Fabric button, and on the Repack entry raised from a Dyeing Receipt (best-effort - first Dyeing Contract found across that receipt's rows)."
+   "no_copy": 1
   },
   {
    "fieldname": "custom_sales_order",
@@ -41,8 +38,7 @@
    "insert_after": "custom_dyeing_contract",
    "dt": "Stock Entry",
    "read_only": 1,
-   "no_copy": 1,
-   "description": "Internal reference - set automatically on the Material Transfer entry raised by Dyeing Contract's Issue Fabric button, when that Dyeing Contract itself carries a Sales Order reference."
+   "no_copy": 1
   }
  ],
  "custom_perms": [],

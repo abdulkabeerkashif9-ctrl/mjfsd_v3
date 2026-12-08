@@ -73,7 +73,6 @@
   },
   {
    "default": "1",
-   "description": "<span style=\"font-weight: bold; color: orange;\">\nNOTE: If checked it allows 0 valuation,\nif Un checked it does not allow 0 valuation.\n</span>",
    "fieldname": "conversion",
    "fieldtype": "Check",
    "label": " <span style=\"font-weight: bold; color: Green;\">Conversion </span>"
@@ -100,7 +99,6 @@
   },
   {
    "default": "0",
-   "description": "2026-09-28 (feature v3) - new field, per your request. Carried onto the Sizing Receipt created from this Sizing Program (see the \"Create > Sizing Receipt\" button in sizing_program.js).",
    "fieldname": "sizing_rate",
    "fieldtype": "Currency",
    "label": "Sizing Rate",
@@ -292,7 +290,6 @@
   },
   {
    "default": "0.0",
-   "description": "Net Meter minus total Beam Length already drawn off into this Sizing Program's Sizing Receipts",
    "fieldname": "balance_net_meter",
    "fieldtype": "Float",
    "label": "Balance Net Meter",
@@ -318,7 +315,7 @@
   },
   {
    "default": "0.0",
-   "description": "Lbs Per Bag  X  Bags Issue",
+   "description": "Lbs Per Bag X Bags Issue",
    "fieldname": "lbs",
    "fieldtype": "Float",
    "label": "LBS",
@@ -338,7 +335,7 @@
   },
   {
    "default": "0.0",
-   "description": "Yarn Consumption Per Meter  X Lbs Per Sizing Beam",
+   "description": "Yarn Consumption Per Meter X Lbs Per Sizing Beam",
    "fieldname": "lbs_consumed",
    "fieldtype": "Float",
    "label": "LBS Consumed ",
@@ -412,7 +409,6 @@
    "depends_on": "eval:!(doc.yarn_items||[]).length"
   },
   {
-   "description": "2026-09-28 (feature v3) - new field, per your request (\"fetch ... sales order from sizing program\"). create_sizing_program_from_weaving_contract.py was already setting this on newly-created Sizing Programs, but the field itself didn't exist yet, so it was silently dropped - not persisted. Now real, hidden (mirrors weaving_contract/weaver above), and carried onto Sizing Receipt the same way.",
    "fieldname": "sales_order",
    "fieldtype": "Link",
    "hidden": 1,

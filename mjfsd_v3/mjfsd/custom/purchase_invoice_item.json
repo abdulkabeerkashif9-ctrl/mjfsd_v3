@@ -14,7 +14,6 @@
    "creation": "2026-09-10 00:00:00.000000",
    "default": null,
    "depends_on": null,
-   "description": "Set by the \"Get Charges From Sizing Receipt\" button - which Sizing Receipt this charge row came from, so the same receipt can't be pulled into a second invoice.",
    "docstatus": 0,
    "dt": "Purchase Invoice Item",
    "fetch_from": null,

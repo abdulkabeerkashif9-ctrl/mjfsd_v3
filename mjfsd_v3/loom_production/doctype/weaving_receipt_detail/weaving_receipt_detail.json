@@ -26,8 +26,7 @@
    "label": "Item Row",
    "no_copy": 1,
    "print_hide": 1,
-   "read_only": 1,
-   "description": "Internal reference back to the Weaving Receipt Item row (its child-table `name`) this roll belongs to - not part of the original field list, added because rolls can't be grouped back to a specific Items row (or numbered starting at 1 per row) without it."
+   "read_only": 1
   },
   {
    "fieldname": "finish_item",

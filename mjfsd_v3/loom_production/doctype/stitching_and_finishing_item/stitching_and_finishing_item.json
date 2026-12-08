@@ -49,8 +49,7 @@
    "fieldtype": "Float",
    "label": "Finish Weight",
    "in_list_view": 1,
-   "columns": 1,
-   "description": "Fetched from the Towel Costing Sheet's Finish Item row."
+   "columns": 1
   },
   {
    "fieldname": "weight_uom",
@@ -83,7 +82,7 @@
    "fieldtype": "Float",
    "label": "Total Qty (A + B)",
    "read_only": 1,
-   "description": "= A Qty + B Qty. Consumed from the Source Warehouse and produced into the Target Warehouse."
+   "description": "= A Qty + B Qty"
   },
   {
    "fieldname": "column_break_pack",
@@ -94,16 +93,14 @@
    "fieldtype": "Float",
    "label": "Pcs per Pack",
    "in_list_view": 1,
-   "columns": 1,
-   "description": "From the Sales Order Item."
+   "columns": 1
   },
   {
    "fieldname": "pack_per_ctn",
    "fieldtype": "Float",
    "label": "Pack Per Ctn",
    "in_list_view": 1,
-   "columns": 1,
-   "description": "From the Sales Order Item."
+   "columns": 1
   },
   {
    "fieldname": "total_ctn",
@@ -112,7 +109,7 @@
    "read_only": 1,
    "in_list_view": 1,
    "columns": 1,
-   "description": "= (A Qty + B Qty) / (Pcs per Pack x Pack Per Ctn)."
+   "description": "= (A Qty + B Qty) / (Pcs per Pack x Pack Per Ctn)"
   },
   {
    "fieldname": "section_break_ref",

@@ -1228,8 +1228,7 @@
    "insert_after": "stock_entry_type",
    "dt": "Stock Entry",
    "read_only": 1,
-   "no_copy": 1,
-   "description": "Internal reference - set automatically when this Stock Entry is the Manufacture entry raised from a Weaving Receipt's submit."
+   "no_copy": 1
   },
   {
    "fieldname": "custom_dyeing_receipt",
@@ -1239,8 +1238,7 @@
    "insert_after": "custom_weaving_receipt",
    "dt": "Stock Entry",
    "read_only": 1,
-   "no_copy": 1,
-   "description": "Internal reference - set automatically when this Stock Entry is the Repack entry raised from a Dyeing Receipt's submit."
+   "no_copy": 1
   },
   {
    "fieldname": "custom_dyeing_contract",
@@ -1250,8 +1248,7 @@
    "insert_after": "custom_dyeing_receipt",
    "dt": "Stock Entry",
    "read_only": 1,
-   "no_copy": 1,
-   "description": "Internal reference - set automatically on the Material Transfer entry raised by Dyeing Contract's Issue Fabric button, and on the Repack entry raised from a Dyeing Receipt (best-effort - first Dyeing Contract found across that receipt's rows)."
+   "no_copy": 1
   },
   {
    "fieldname": "custom_sales_order",
@@ -1261,8 +1258,7 @@
    "insert_after": "custom_dyeing_contract",
    "dt": "Stock Entry",
    "read_only": 1,
-   "no_copy": 1,
-   "description": "Internal reference - set automatically on the Material Transfer entry raised by Dyeing Contract's Issue Fabric button (when that Dyeing Contract carries a Sales Order reference), and on the Material Transfer entry raised by Weaving Contract's Issue Yarn button."
+   "no_copy": 1
   },
   {
    "fieldname": "custom_daily_towel_production",
@@ -1272,8 +1268,7 @@
    "insert_after": "custom_sales_order",
    "dt": "Stock Entry",
    "read_only": 1,
-   "no_copy": 1,
-   "description": "Internal reference - set automatically on the Manufacture entry raised per row when a Daily Loom Production document (renamed 2026-09-28 from Daily Towel Production - see mjfsd_v3/patches/) is submitted. Fieldname kept as custom_daily_towel_production so the existing column doesn't need a migration of its own."
+   "no_copy": 1
   },
   {
    "fieldname": "custom_fabric_issuance_entry",
@@ -1283,8 +1278,7 @@
    "insert_after": "custom_dyeing_contract",
    "dt": "Stock Entry",
    "read_only": 1,
-   "no_copy": 1,
-   "description": "Internal reference - set automatically on the Material Transfer entry made when a Fabric Issuance Entry is submitted."
+   "no_copy": 1
   },
   {
    "_assign": null,
@@ -1300,7 +1294,6 @@
    "creation": "2026-11-22 10:00:00.000000",
    "default": null,
    "depends_on": null,
-   "description": "Set automatically for Commercial Weaving Contracts.",
    "docstatus": 0,
    "dt": "Stock Entry",
    "fetch_from": null,

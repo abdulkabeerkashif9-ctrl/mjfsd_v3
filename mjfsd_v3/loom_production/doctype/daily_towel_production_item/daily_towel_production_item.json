@@ -45,7 +45,6 @@
    "label": "Raw Material Selection"
   },
   {
-   "description": "Item codes consumed for this row, in the same order as Raw Material Qty / Raw Material Warehouses below. Auto-filled by Raw Material Selection - not part of the original field list, added because Qty/Warehouses can't be matched back to an item without it.",
    "fieldname": "raw_material_items",
    "fieldtype": "Data",
    "in_list_view": 1,
@@ -54,7 +53,6 @@
    "read_only": 1
   },
   {
-   "description": "Pipe-separated (\" | \"), same order as Raw Material Items.",
    "fieldname": "raw_material_qty",
    "fieldtype": "Data",
    "in_list_view": 1,
@@ -63,7 +61,6 @@
    "read_only": 1
   },
   {
-   "description": "Pipe-separated (\" | \"), same order as Raw Material Items.",
    "fieldname": "raw_material_warehouses",
    "fieldtype": "Data",
    "in_list_view": 1,

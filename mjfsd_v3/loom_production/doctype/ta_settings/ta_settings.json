@@ -19,8 +19,7 @@
    "fieldname": "milestones",
    "fieldtype": "Table",
    "label": "Milestone Lead Times",
-   "options": "TA Milestone Days",
-   "description": "Time & Action sheet: planned date of each milestone = Delivery Date minus these days, unless a document (Planning, Purchase Order) already carries a planned date."
+   "options": "TA Milestone Days"
   }
  ],
  "field_order": [

@@ -73,7 +73,6 @@
    "depends_on": "eval:!(doc.yarn_items||[]).length"
   },
   {
-   "description": "2026-09-28 (feature v3) - now fetched from the Sizing Program this receipt is created from (per your request), same pattern already used by Source Warehouse below. Requires Sizing Program's own new sales_order field (see its doctype json).",
    "fetch_from": "sizing_program.sales_order",
    "fieldname": "sales_order",
    "fieldtype": "Link",
@@ -120,7 +119,6 @@
    "depends_on": "eval:!(doc.yarn_items||[]).length"
   },
   {
-   "description": "2026-09-28 (feature v3) - now fetched from the Sizing Program this receipt is created from (per your request), same pattern already used by Source Warehouse below. Still editable (not locked) - say the word if it should be read-only like Source Warehouse.",
    "fetch_from": "sizing_program.target_warehouse",
    "fieldname": "target_warehouse",
    "fieldtype": "Link",
@@ -206,7 +204,6 @@
   },
   {
    "default": "0",
-   "description": "2026-09-28 (feature v3) - now fetched from the Sizing Program this receipt is created from (per your request).",
    "fetch_from": "sizing_program.sizing_rate",
    "fieldname": "sizing_rate",
    "fieldtype": "Currency",
@@ -291,7 +288,7 @@
   },
   {
    "default": "0",
-   "description": "sizing_rate  X  lbs",
+   "description": "sizing_rate X lbs",
    "fieldname": "sizing_amount",
    "fieldtype": "Currency",
    "label": "Sizing Amount",

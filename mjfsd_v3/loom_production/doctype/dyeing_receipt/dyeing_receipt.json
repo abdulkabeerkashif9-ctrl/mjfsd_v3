@@ -61,23 +61,21 @@
    "fieldtype": "Link",
    "label": "Source Warehouse",
    "options": "Warehouse",
-   "reqd": 1,
-   "description": "Not in your original field list - added because the Repack entry needs to know where the Greige fabric is being consumed from. Defaults to the dyer's warehouse (the fetched Dyeing Contract's own Target Warehouse) when you use 'Get Items From > Dyeing Contract'."
+   "reqd": 1
   },
   {
    "fieldname": "target_warehouse",
    "fieldtype": "Link",
    "label": "Target Warehouse",
    "options": "Warehouse",
-   "reqd": 1,
-   "description": "Not in your original field list - where the dyed (Color batch) goods land. Defaults to our own warehouse (the fetched Dyeing Contract's own Source Warehouse)."
+   "reqd": 1
   },
   {
    "fieldname": "total_received_qty",
    "fieldtype": "Float",
    "label": "Total Received Qty",
    "read_only": 1,
-   "description": "Sum of Received Qty across Items."
+   "description": "Sum of Received Qty across Items"
   },
   {
    "fieldname": "remarks",

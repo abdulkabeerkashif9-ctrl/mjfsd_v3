@@ -34,16 +34,14 @@
    "fieldtype": "Link",
    "label": "Source Warehouse",
    "options": "Warehouse",
-   "reqd": 1,
-   "description": "Where the dyed fabric currently sits - defaults to the Dyeing Receipt's Target Warehouse when created via its 'Create > Dyed Fabric Issuance' button."
+   "reqd": 1
   },
   {
    "fieldname": "target_warehouse",
    "fieldtype": "Link",
    "label": "Target Warehouse",
    "options": "Warehouse",
-   "reqd": 1,
-   "description": "Where this fabric is being issued to (e.g. Hemming)."
+   "reqd": 1
   },
   {
    "fieldname": "section_break_1",
@@ -55,7 +53,7 @@
    "fieldtype": "Float",
    "label": "Total Fabric Issued (Pcs)",
    "read_only": 1,
-   "description": "Sum of PCs across Issuance Details."
+   "description": "Sum of PCs across Issuance Details"
   },
   {
    "fieldname": "section_break_items",

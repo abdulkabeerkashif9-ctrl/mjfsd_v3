@@ -63,7 +63,6 @@
    "options": "Sales Order"
   },
   {
-   "description": "Commercial only - the Weaving Contract this row is produced against.",
    "fieldname": "weaving_contract",
    "fieldtype": "Link",
    "in_list_view": 1,
@@ -101,7 +100,6 @@
   },
   {
    "default": "Greige",
-   "description": "2026-09-28 (feature v3) - new field, per your request. Defaults to Greige, but is a plain user-editable Link, not locked.",
    "fieldname": "color",
    "fieldtype": "Link",
    "label": "Color",
@@ -109,7 +107,6 @@
   },
   {
    "default": "0",
-   "description": "2026-09-28 (feature v3) - new field, per your request. Feeds Finish Qty below (A Qty + B Qty + C Qty + Cut Pcs Qty).",
    "fieldname": "a_qty",
    "fieldtype": "Float",
    "in_list_view": 1,
@@ -138,7 +135,7 @@
   },
   {
    "default": "0",
-   "description": "2026-09-28 (feature v3) - \"Finish Qty (Read only) = A Qty + B Qty + C Qty + Cut Pcs Qty\" (your words). Was a plain user-entered Int - now a calculated, read-only Float (Float to match A/B/C/Cut Pcs Qty's own type; recomputed live in daily_loom_production.js and authoritatively on save in daily_loom_production.py's validate()).",
+   "description": "= A Qty + B Qty + C Qty + Cut Pcs Qty",
    "fieldname": "finish_qty",
    "fieldtype": "Float",
    "in_list_view": 1,
@@ -147,7 +144,6 @@
   },
   {
    "default": "0",
-   "description": "2026-09-28 (feature v3) - new field, per your request. Fetched from the Towel Costing Sheet linked off this row's Sales Order Item (same custom_towel_costing_sheet lookup used by Raw Material Selection) - the Finish Item Towel Costing row whose Article matches this row's Item. Recalculated whenever Sales Order or Item changes.",
    "fieldname": "greige_weight",
    "fieldtype": "Float",
    "label": "Greige Weight",
@@ -156,7 +152,6 @@
   },
   {
    "default": "0",
-   "description": "2026-09-28 (feature v3) - \"Total Greige Weight (Calculated) (greige weight * Finish Qty)\" (your words). Read-only - for the manually-recorded scale reading, see Total Greige Weight (Scale) below.",
    "fieldname": "total_greige_weight",
    "fieldtype": "Float",
    "label": "Total Greige Weight (Calculated)",
@@ -164,7 +159,6 @@
   },
   {
    "default": "0",
-   "description": "2026-09-28 (feature v3) - new field, per your request. Manually entered actual scale weight - not derived from Greige Weight x Finish Qty (see Total Greige Weight (Calculated) above for that).",
    "fieldname": "total_greige_weight_scale",
    "fieldtype": "Float",
    "label": "Total Greige Weight (Scale)"
@@ -378,8 +372,7 @@
    "label": "Pile Beam Balance (Lbs)",
    "read_only": 1,
    "no_copy": 1,
-   "depends_on": "eval:doc.has_pile",
-   "description": "Stock of the selected Pile Beam batch less what earlier rows of this document use."
+   "depends_on": "eval:doc.has_pile"
   },
   {
    "fieldname": "pile_consumption_meters",
@@ -393,8 +386,7 @@
    "fieldname": "end_pile_beam",
    "fieldtype": "Check",
    "label": "End Pile Beam",
-   "depends_on": "eval:doc.has_pile",
-   "description": "On submit the remaining qty of this batch is issued (Material Issue)."
+   "depends_on": "eval:doc.has_pile"
   },
   {
    "fieldname": "ground_beam_balance",
@@ -416,8 +408,7 @@
    "fieldname": "end_ground_beam",
    "fieldtype": "Check",
    "label": "End Ground Beam",
-   "depends_on": "eval:doc.has_ground",
-   "description": "On submit the remaining qty of this batch is issued (Material Issue)."
+   "depends_on": "eval:doc.has_ground"
   },
   {
    "fieldname": "beam_end_stock_entry",

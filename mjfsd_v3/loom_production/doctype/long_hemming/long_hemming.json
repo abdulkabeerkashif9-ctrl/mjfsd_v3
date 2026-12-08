@@ -40,14 +40,12 @@
    "fieldname": "supplier",
    "fieldtype": "Link",
    "label": "Supplier",
-   "options": "Supplier",
-   "description": "Hemming supplier / contractor."
+   "options": "Supplier"
   },
   {
    "fieldname": "hemming_rate",
    "fieldtype": "Currency",
-   "label": "Hemming Rate (per Pcs)",
-   "description": "Hemming Rate x (A Qty + B Qty) is added as an additional cost on the transfer Stock Entry, so it goes into the value of the towels moving on to Stitching & Finishing."
+   "label": "Hemming Rate (per Pcs)"
   },
   {
    "fieldname": "column_break_1",
@@ -58,16 +56,14 @@
    "fieldtype": "Link",
    "label": "Source Warehouse",
    "options": "Warehouse",
-   "reqd": 1,
-   "description": "Defaults to the source Dyed Fabric Issuance's Target Warehouse - where this fabric currently sits."
+   "reqd": 1
   },
   {
    "fieldname": "target_warehouse",
    "fieldtype": "Link",
    "label": "Target Warehouse",
    "options": "Warehouse",
-   "reqd": 1,
-   "description": "Where A Qty (and, if Transfer B Qty is unchecked, B Qty too) is transferred to."
+   "reqd": 1
   },
   {
    "fieldname": "section_break_bqty",
@@ -77,8 +73,7 @@
   {
    "fieldname": "transfer_b_qty",
    "fieldtype": "Check",
-   "label": "Transfer B Qty",
-   "description": "Unchecked (default): A Qty + B Qty are combined into one transfer to Target Warehouse. Checked: A Qty goes to Target Warehouse and B Qty goes separately to B Qty Warehouse below."
+   "label": "Transfer B Qty"
   },
   {
    "fieldname": "column_break_bqty2",
@@ -102,7 +97,7 @@
    "fieldtype": "Float",
    "label": "Total Issued Pcs",
    "read_only": 1,
-   "description": "Sum of Issued Pcs across Items."
+   "description": "Sum of Issued Pcs across Items"
   },
   {
    "fieldname": "total_hemming_amount",
@@ -110,7 +105,7 @@
    "label": "Hemming Amount",
    "read_only": 1,
    "no_copy": 1,
-   "description": "= Hemming Rate x total (A Qty + B Qty)."
+   "description": "= Hemming Rate x total (A Qty + B Qty)"
   },
   {
    "fieldname": "section_break_items",
@@ -133,8 +128,7 @@
    "fieldname": "hemming_wastage",
    "fieldtype": "Table",
    "label": "Hemming Wastage",
-   "options": "Hemming Wastage",
-   "description": "Optional - if any rows are entered here, a separate Material Receipt Stock Entry is created on submit (qty = Weight)."
+   "options": "Hemming Wastage"
   },
   {
    "fieldname": "transfer_stock_entry",
@@ -161,8 +155,7 @@
    "options": "Dyed Fabric Issuance",
    "hidden": 1,
    "read_only": 1,
-   "no_copy": 1,
-   "description": "Internal - the Dyed Fabric Issuance this was created from, via its Create button. Only one Long Hemming can be created per Dyed Fabric Issuance."
+   "no_copy": 1
   },
   {
    "fieldname": "amended_from",

@@ -127,7 +127,7 @@
    "label": "Weight Actual (Lbs)",
    "read_only": 1,
    "no_copy": 1,
-   "description": "= Weight (Actual) x 2.2046. Recomputed automatically on every save. Added 2026-09-15."
+   "description": "= Weight (Actual) x 2.2046"
   },
   {
    "fieldname": "details_generated",
@@ -135,8 +135,7 @@
    "hidden": 1,
    "label": "Details Generated",
    "default": "0",
-   "print_hide": 1,
-   "description": "Internal guard - not part of the original field list. Set once this row's Weaving Receipt Details rolls have been auto-created, so re-triggering No. of Rolls/Pcs (Challan)/Weight (Challan) doesn't generate duplicate rolls."
+   "print_hide": 1
   },
   {
    "fieldname": "row_key",
@@ -144,8 +143,7 @@
    "hidden": 1,
    "label": "Row Key",
    "no_copy": 1,
-   "print_hide": 1,
-   "description": "Internal - not part of the original field list. A stable identifier for this row that Weaving Receipt Details rows use to reference it, set once when the row is created. Needed because a child row's own `name` is only a temporary client-side value until the document is first saved, then gets replaced with a permanent one - matching Details back to their Items row by `name` would silently break the moment the document is saved. `row_key` never changes, so the match keeps working before and after save."
+   "print_hide": 1
   }
  ],
  "index_web_pages_for_search": 1,

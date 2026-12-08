@@ -14,7 +14,6 @@
    "creation": "2026-09-10 00:00:00.000000",
    "default": null,
    "depends_on": "eval:!(doc.yarn_items||[]).length",
-   "description": "Carried over from the Sizing Program this receipt was created from (which itself gets it from the Weaving Contract), via the \"Create > Sizing Receipt\" button's route_options.",
    "docstatus": 0,
    "dt": "Sizing Receipt",
    "fetch_from": "sizing_program.weaving_contract",

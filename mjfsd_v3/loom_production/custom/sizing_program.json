@@ -14,7 +14,6 @@
    "creation": "2026-09-10 00:00:00.000000",
    "default": null,
    "depends_on": "eval:!(doc.yarn_items||[]).length",
-   "description": "Set automatically when this Sizing Program is created from a Weaving Contract's \"Sizing Program\" button - carries the Sales Order reference forward so it can flow on to Sizing Receipt.",
    "docstatus": 0,
    "dt": "Sizing Program",
    "fetch_from": null,

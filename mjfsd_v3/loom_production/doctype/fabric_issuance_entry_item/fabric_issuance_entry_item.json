@@ -95,15 +95,13 @@
    "fieldname": "finish_weight",
    "fieldtype": "Float",
    "label": "Finish Weight",
-   "read_only": 1,
-   "description": "From the Towel Costing Sheet (grams per piece)"
+   "read_only": 1
   },
   {
    "fieldname": "greige_weight",
    "fieldtype": "Float",
    "label": "Greige Weight",
-   "read_only": 1,
-   "description": "From the Towel Costing Sheet"
+   "read_only": 1
   },
   {
    "fieldname": "section_break_ref",

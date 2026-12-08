@@ -61,15 +61,13 @@
    "options": "Color",
    "reqd": 1,
    "in_list_view": 1,
-   "columns": 2,
-   "description": "Defaults to the color the roll was issued for. Change it to the color it was dyed to; only colors on the Sales Order can be chosen."
+   "columns": 2
   },
   {
    "fieldname": "gross_weight",
    "fieldtype": "Float",
    "label": "Gross Weight",
-   "hidden": 1,
-   "description": "Hidden 2026-09-15 - no longer part of the Finish Weight calc, per your instruction."
+   "hidden": 1
   },
   {
    "fieldname": "finish_weight",
@@ -78,7 +76,7 @@
    "label": "Finish Weight",
    "read_only": 1,
    "no_copy": 1,
-   "description": "= (Towel Costing Sheet's Finish Weight for this row's Article / 1000) x Received Qty. Recomputed automatically on every save."
+   "description": "= (Towel Costing Sheet's Finish Weight for this row's Article / 1000) x Received Qty"
   },
   {
    "fieldname": "party_rolls",
@@ -110,7 +108,6 @@
    "fieldtype": "Float",
    "label": "Actual Rolls",
    "in_list_view": 1,
-   "description": "Cumulative Rolls received against this row's Dyeing Contract Item can never exceed the Rolls issued - enforced on submit.",
    "columns": 1
   },
   {
@@ -118,7 +115,6 @@
    "fieldtype": "Float",
    "label": "Actual Weight (LBS)",
    "in_list_view": 1,
-   "description": "Cumulative Weight received against this row's Dyeing Contract Item can never exceed the Weight issued - enforced on submit.",
    "columns": 1
   },
   {
@@ -127,7 +123,7 @@
    "label": "Actual Weight (LBS) Calc",
    "read_only": 1,
    "no_copy": 1,
-   "description": "= Weight (kg) (Received) x 2.2046. Recomputed automatically on every save. Added 2026-09-15.",
+   "description": "= Weight (kg) (Received) x 2.2046",
    "hidden": 1
   },
   {
@@ -145,7 +141,6 @@
    "fieldtype": "Currency",
    "label": "Rate",
    "read_only": 1,
-   "description": "Fetched from the matching Dyeing Contract Item row.",
    "in_list_view": 1,
    "columns": 1
   },
@@ -154,7 +149,7 @@
    "fieldtype": "Currency",
    "label": "Amount",
    "read_only": 1,
-   "description": "= Rate x Weight Actual (Lbs). Rate is per LBS, not per piece - fixed 2026-09-16 (was wrongly Rate x Received Qty).",
+   "description": "= Rate x Weight Actual (Lbs)",
    "in_list_view": 1,
    "columns": 1
   },
@@ -191,8 +186,7 @@
    "hidden": 1,
    "label": "Dyeing Contract Item Row",
    "read_only": 1,
-   "no_copy": 1,
-   "description": "Internal - the Dyeing Contract Item row this was fetched from, so Received Qty/Rolls/Weight can be rolled back up into it on submit/cancel."
+   "no_copy": 1
   },
   {
    "fieldname": "greige_batch",
@@ -201,8 +195,7 @@
    "options": "Batch",
    "hidden": 1,
    "read_only": 1,
-   "no_copy": 1,
-   "description": "Internal - consumed on the Repack Stock Entry."
+   "no_copy": 1
   },
   {
    "fieldname": "color_batch",
@@ -211,8 +204,7 @@
    "options": "Batch",
    "hidden": 1,
    "read_only": 1,
-   "no_copy": 1,
-   "description": "Internal - produced on the Repack Stock Entry. Also what Dyed Fabric Issuance tags its own transfer with."
+   "no_copy": 1
   },
   {
    "fieldname": "fabric_issuance_pcs",
@@ -220,8 +212,7 @@
    "hidden": 1,
    "label": "Fabric Issuance Pcs",
    "read_only": 1,
-   "no_copy": 1,
-   "description": "Internal - how much of this row's Received Qty has already been sent out on a Dyed Fabric Issuance. Never exceeds Received Qty - enforced on Dyed Fabric Issuance submit."
+   "no_copy": 1
   },
   {
    "fieldname": "fabric_issuance_rolls",
@@ -229,8 +220,7 @@
    "hidden": 1,
    "label": "Fabric Issuance Rolls",
    "read_only": 1,
-   "no_copy": 1,
-   "description": "Internal - how much of this row's Rolls (Received) has already been sent out on a Dyed Fabric Issuance."
+   "no_copy": 1
   },
   {
    "fieldname": "fabric_issuance_weight_kg",
@@ -238,8 +228,7 @@
    "hidden": 1,
    "label": "Fabric Issuance Weight (kg)",
    "read_only": 1,
-   "no_copy": 1,
-   "description": "Internal - how much of this row's Weight (kg) (Received) has already been sent out on a Dyed Fabric Issuance."
+   "no_copy": 1
   },
   {
    "fieldname": "roll_no",
@@ -247,8 +236,7 @@
    "label": "Roll#",
    "read_only": 1,
    "in_list_view": 1,
-   "no_copy": 1,
-   "description": "Roll picked with Select Rolls."
+   "no_copy": 1
   },
   {
    "fieldname": "issued_qty",
@@ -256,8 +244,7 @@
    "label": "Issued Qty",
    "read_only": 1,
    "no_copy": 1,
-   "in_list_view": 1,
-   "description": "Pieces of this roll as issued on the Fabric Issuance Entry."
+   "in_list_view": 1
   },
   {
    "fieldname": "issued_weight",
@@ -265,8 +252,7 @@
    "label": "Issued Weight (LBS)",
    "read_only": 1,
    "no_copy": 1,
-   "in_list_view": 1,
-   "description": "Weight of this roll as issued on the Fabric Issuance Entry."
+   "in_list_view": 1
   },
   {
    "fieldname": "fie_roll_ref",
@@ -275,7 +261,6 @@
    "hidden": 1,
    "read_only": 1,
    "no_copy": 1,
-   "description": "Internal - Fabric Issuance Entry Roll row this was picked from (a roll can be received once).",
    "in_list_view": 0
   },
   {

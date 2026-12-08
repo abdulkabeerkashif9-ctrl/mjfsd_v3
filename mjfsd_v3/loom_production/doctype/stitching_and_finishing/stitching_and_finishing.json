@@ -65,30 +65,26 @@
    "fieldtype": "Link",
    "label": "Source Warehouse",
    "options": "Warehouse",
-   "reqd": 1,
-   "description": "Where the hemmed towels are (the Long Hemming's Target Warehouse)."
+   "reqd": 1
   },
   {
    "fieldname": "b_qty_source_warehouse",
    "fieldtype": "Link",
    "label": "B Qty Source Warehouse",
-   "options": "Warehouse",
-   "description": "Only if B Qty sits in a separate warehouse (Long Hemming with Transfer B Qty checked). Leave empty to take B Qty from the Source Warehouse too."
+   "options": "Warehouse"
   },
   {
    "fieldname": "target_warehouse",
    "fieldtype": "Link",
    "label": "Target Warehouse",
    "options": "Warehouse",
-   "reqd": 1,
-   "description": "Finished goods warehouse."
+   "reqd": 1
   },
   {
    "fieldname": "trims_warehouse",
    "fieldtype": "Link",
    "label": "Trims Warehouse",
-   "options": "Warehouse",
-   "description": "Where trims & accessories are consumed from. Leave empty to use the Source Warehouse."
+   "options": "Warehouse"
   },
   {
    "fieldname": "long_hemming",
@@ -198,8 +194,7 @@
    "fieldname": "stitching_rate",
    "fieldtype": "Currency",
    "label": "Stitching Rate (per Pc)",
-   "mandatory_depends_on": "eval:doc.supplier",
-   "description": "Rate billed by the supplier per piece (used by Create Purchase Invoice)"
+   "mandatory_depends_on": "eval:doc.supplier"
   }
  ],
  "index_web_pages_for_search": 1,

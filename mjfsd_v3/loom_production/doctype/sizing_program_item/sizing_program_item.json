@@ -245,7 +245,7 @@
   },
   {
    "default": "0",
-   "description": "sizing_rate  X  lbs",
+   "description": "sizing_rate X lbs",
    "fieldname": "sizing_amount",
    "fieldtype": "Currency",
    "label": "Sizing Amount",

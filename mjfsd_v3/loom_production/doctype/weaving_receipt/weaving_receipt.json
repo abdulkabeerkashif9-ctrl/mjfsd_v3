@@ -46,16 +46,14 @@
    "fieldtype": "Link",
    "label": "Source Warehouse",
    "options": "Warehouse",
-   "reqd": 1,
-   "description": "Raw materials (yarn) are consumed from here on submit."
+   "reqd": 1
   },
   {
    "fieldname": "target_warehouse",
    "fieldtype": "Link",
    "label": "Target Warehouse",
    "options": "Warehouse",
-   "reqd": 1,
-   "description": "Finished fabric is received into here on submit."
+   "reqd": 1
   },
   {
    "fieldname": "section_break_totals",
@@ -124,8 +122,7 @@
    "options": "Stock Entry",
    "hidden": 1,
    "read_only": 1,
-   "no_copy": 1,
-   "description": "Set on submit - the Stock Entry this Weaving Receipt raised, so cancel can find and cancel it."
+   "no_copy": 1
   }
  ],
  "index_web_pages_for_search": 1,

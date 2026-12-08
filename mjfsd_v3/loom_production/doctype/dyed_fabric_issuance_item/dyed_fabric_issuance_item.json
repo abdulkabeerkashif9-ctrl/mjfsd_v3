@@ -50,22 +50,19 @@
    "fieldname": "rolls",
    "fieldtype": "Float",
    "label": "Rolls",
-   "in_list_view": 1,
-   "description": "Defaults to Dyed Rolls - editable."
+   "in_list_view": 1
   },
   {
    "fieldname": "weight_kg",
    "fieldtype": "Float",
    "label": "Weight (LBS)",
-   "in_list_view": 1,
-   "description": "Defaults to Dyed Weight - editable."
+   "in_list_view": 1
   },
   {
    "fieldname": "pcs",
    "fieldtype": "Float",
    "label": "PCs",
-   "in_list_view": 1,
-   "description": "Defaults to Dyed Pcs - editable. This is what actually gets transferred on submit (qty, in stock UOM)."
+   "in_list_view": 1
   },
   {
    "fieldname": "column_break_1",
@@ -104,7 +101,6 @@
    "fieldtype": "Float",
    "label": "Dyed Rolls",
    "read_only": 1,
-   "description": "Fetched from the Dyeing Receipt row's Rolls (Received).",
    "hidden": 1
   },
   {
@@ -112,7 +108,6 @@
    "fieldtype": "Float",
    "label": "Dyed Pcs",
    "read_only": 1,
-   "description": "Fetched from the Dyeing Receipt row's Received Qty.",
    "hidden": 1
   },
   {
@@ -120,7 +115,6 @@
    "fieldtype": "Float",
    "label": "Dyed Weight",
    "read_only": 1,
-   "description": "Fetched from the Dyeing Receipt row's Weight (LBS) (Received).",
    "hidden": 1
   },
   {
@@ -129,8 +123,7 @@
    "hidden": 1,
    "label": "Dyeing Receipt Item Row",
    "read_only": 1,
-   "no_copy": 1,
-   "description": "Internal - the Dyeing Receipt Item row this was fetched from, so Rolls/PCs/Weight can be rolled back up into it on submit/cancel to prevent double-issuing the same dyed batch."
+   "no_copy": 1
   },
   {
    "fieldname": "color_batch",
@@ -139,8 +132,7 @@
    "options": "Batch",
    "hidden": 1,
    "read_only": 1,
-   "no_copy": 1,
-   "description": "Internal - carried from the Dyeing Receipt Item. Tags this row's Material Transfer line and carries through to Long Hemming."
+   "no_copy": 1
   }
  ],
  "index_web_pages_for_search": 1,

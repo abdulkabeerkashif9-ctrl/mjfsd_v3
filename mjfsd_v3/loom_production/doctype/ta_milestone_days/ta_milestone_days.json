@@ -28,8 +28,7 @@
    "fieldname": "days_before_delivery",
    "fieldtype": "Int",
    "label": "Days Before Delivery Date",
-   "in_list_view": 1,
-   "description": "Planned date = the order's Delivery Date minus these days (used when no planned date exists in a document)."
+   "in_list_view": 1
   }
  ],
  "field_order": [

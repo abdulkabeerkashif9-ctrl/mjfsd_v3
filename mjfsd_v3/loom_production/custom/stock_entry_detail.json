@@ -757,8 +757,7 @@
    "idx": 81,
    "hidden": 1,
    "read_only": 1,
-   "no_copy": 1,
-   "description": "Internal - set by Issue Fabric. Lets a Stock Entry cancellation (however it happens - Dyeing Contract cancel, or a direct manual cancel of this Stock Entry) reverse the right Dyeing Contract Item's Issued Qty/Rolls/Weight."
+   "no_copy": 1
   },
   {
    "fieldname": "custom_per_lbs_rate",
@@ -769,7 +768,7 @@
    "idx": 82,
    "read_only": 1,
    "no_copy": 1,
-   "description": "Internal - set only on the finished-item row of the Manufacture Stock Entry created from a Weaving Receipt, or the Repack Stock Entry created from a Dyeing Receipt. = (Total Outgoing Value attributable to that row / Weight Actual (Lbs)) + Rate. Added 2026-09-15."
+   "description": "= Total Outgoing Value / Weight Actual (Lbs)"
   },
   {
    "fieldname": "custom_total_lbs",
@@ -780,7 +779,7 @@
    "idx": 83,
    "read_only": 1,
    "no_copy": 1,
-   "description": "Internal - set only on the finished-item row of the Manufacture Stock Entry created from a Weaving Receipt. = that Weaving Receipt Item row's own Weight (Actual) x 2.2046 (same value as Weight Actual (Lbs) on the Weaving Receipt itself). Added 2026-09-16."
+   "description": "= Weight (Actual) x 2.2046"
   },
   {
    "fieldname": "custom_bom_item",
@@ -791,8 +790,7 @@
    "idx": 84,
    "hidden": 1,
    "read_only": 1,
-   "no_copy": 1,
-   "description": "Internal - set by Weaving Contract's \"Issue Yarn\" button. Names the BOM Items row this yarn came from, so sync_yarn_issued_totals (emadi_v3/emadi/events/issue_yarn.py) can self-heal that row's Yarn Issued (Lbs) straight from actually-submitted Stock Entries - same tagging pattern as custom_dyeing_contract_item. Added 2026-09-16."
+   "no_copy": 1
   },
   {
    "fieldname": "custom_roll_no",
@@ -801,8 +799,7 @@
    "insert_after": "custom_no_of_rolls",
    "dt": "Stock Entry Detail",
    "read_only": 1,
-   "no_copy": 1,
-   "description": "Roll number(s) from the Daily Loom Production / Weaving Receipt this row was made from."
+   "no_copy": 1
   },
   {
    "_assign": null,

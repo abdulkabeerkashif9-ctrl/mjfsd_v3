@@ -81,7 +81,6 @@
    "label": "Beam No",
    "in_list_view": 1,
    "columns": 1,
-   "description": "Number of beams received (one Batch each).",
    "hidden": 1
   },
   {
@@ -94,8 +93,7 @@
   {
    "fieldname": "beam_meters",
    "fieldtype": "Data",
-   "label": "Meters per Beam",
-   "description": "Meters of each received beam, separated by commas, e.g. 3000, 2900. The number of values is the number of beams."
+   "label": "Meters per Beam"
   },
   {
    "fieldname": "ends",

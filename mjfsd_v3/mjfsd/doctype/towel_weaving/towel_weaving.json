@@ -76,7 +76,7 @@
  ],
  "fields": [
   {
-   "description": "GSM\tX\tWIDTH\tX\tLENGTH\t/\t10000\t+\tADD %AGE\n",
+   "description": "GSM X WIDTH X LENGTH / 10000 + ADD %AGE",
    "fieldname": "formation_cm_section",
    "fieldtype": "Section Break",
    "label": "FORMATION (CM)"
@@ -134,7 +134,6 @@
    "fieldtype": "Column Break"
   },
   {
-   "description": "PICK\tX\tWIDTH\t/\t2.54\tX\t%AGE ADD\tX\tLENGTH\t/\t100\t/\t768\t/\tWEFT COUNT\t/\t2.2046\tX\t1000\n",
    "fieldname": "body_weft_consumption_section",
    "fieldtype": "Section Break",
    "label": "BODY WEFT CONSUMPTION"
@@ -199,7 +198,7 @@
   },
   {
    "default": "0",
-   "description": "(WEFT CONS.\t/\tQT. WT.)X100\n",
+   "description": "(WEFT CONS. / QT. WT.)X100",
    "fieldname": "consumption_percentage",
    "fieldtype": "Percent",
    "label": "Consumption %",
@@ -214,7 +213,6 @@
    "fieldtype": "Column Break"
   },
   {
-   "description": "WIDTH\t/\t2.54\tX\tREAD HALF\t+\tADD %\t+\tKINAR\t+\tCUT\tX\tLENGTH\t+\tADD %\t/\t768\t/\tYARN COUNT\t/\t2.2046\t/\t100\n",
    "fieldname": "ground__warp_consumption_section",
    "fieldtype": "Section Break",
    "label": "GROUND / WARP CONSUMPTION"
@@ -268,7 +266,7 @@
   },
   {
    "default": "0",
-   "description": "(HEM CONS.\t/\tQT. WT.) X\t1000 X 100\n",
+   "description": "(HEM CONS. / QT. WT.) X 1000 X 100",
    "fieldname": "ground_consumption_percentage",
    "fieldtype": "Percent",
    "label": "Ground Consumption Percentage",
@@ -321,7 +319,6 @@
    "fieldtype": "Column Break"
   },
   {
-   "description": "PICK\tX\tLOOM WIDTH\tX\tADD %\t/\t768.1\t/\tYARN COUNT\t/\t2.2046\t/\tLOOM PCS\n\n",
    "fieldname": "hem_fancy_consumption_section",
    "fieldtype": "Section Break",
    "label": "HEM FANCY CONSUMPTION"
@@ -340,7 +337,7 @@
   },
   {
    "default": "0",
-   "description": "(HEM CONS.\t/\tQT. WT.)\tX\t1000   X 100\n",
+   "description": "(HEM CONS. / QT. WT.) X 1000 X 100",
    "fieldname": "hem_consumption_percentage",
    "fieldtype": "Percent",
    "label": "Hem Consumption Percentage",
@@ -355,14 +352,13 @@
    "fieldtype": "Column Break"
   },
   {
-   "description": "\n",
    "fieldname": "pile_section",
    "fieldtype": "Section Break",
    "label": "PILE"
   },
   {
    "default": "0",
-   "description": "PILE   =   100    -    ( BODY WEFT\t+\tGROUND\t+\tHEM FANCY )",
+   "description": "= 100 - ( BODY WEFT + GROUND + HEM FANCY )",
    "fieldname": "pile",
    "fieldtype": "Float",
    "label": "Pile",

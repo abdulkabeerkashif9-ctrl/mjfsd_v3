@@ -49,16 +49,14 @@
    "fieldtype": "Float",
    "label": "Issued Pcs",
    "read_only": 1,
-   "in_list_view": 1,
-   "description": "Fetched from the source Dyed Fabric Issuance row's PCs."
+   "in_list_view": 1
   },
   {
    "fieldname": "issued_weight_kg",
    "fieldtype": "Float",
    "label": "Issued Weight (LBS)",
    "read_only": 1,
-   "in_list_view": 1,
-   "description": "Fetched from the source Dyed Fabric Issuance row's Weight (LBS)."
+   "in_list_view": 1
   },
   {
    "fieldname": "column_break_1",
@@ -74,8 +72,7 @@
    "fieldname": "b_qty",
    "fieldtype": "Float",
    "label": "B Qty",
-   "in_list_view": 1,
-   "description": "Combined with A Qty into one transfer unless Transfer B Qty is checked on the parent, in which case it's transferred separately to B Qty Warehouse."
+   "in_list_view": 1
   },
   {
    "fieldname": "column_break_2",
@@ -110,8 +107,7 @@
    "hidden": 1,
    "label": "Dyed Fabric Issuance Item Row",
    "read_only": 1,
-   "no_copy": 1,
-   "description": "Internal - the Dyed Fabric Issuance row this was fetched from."
+   "no_copy": 1
   },
   {
    "fieldname": "color_batch",
@@ -120,8 +116,7 @@
    "options": "Batch",
    "hidden": 1,
    "read_only": 1,
-   "no_copy": 1,
-   "description": "Internal - carried through from Dyed Fabric Issuance / Dyeing Receipt. Tags this row's A Qty / B Qty transfer lines."
+   "no_copy": 1
   }
  ],
  "index_web_pages_for_search": 1,

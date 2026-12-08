@@ -38,7 +38,6 @@
    "fieldtype": "Column Break"
   },
   {
-   "description": "Every finished towel produced by this document's rows is received into this warehouse.",
    "fieldname": "target_warehouse",
    "fieldtype": "Link",
    "in_list_view": 1,
@@ -48,7 +47,7 @@
   },
   {
    "default": "0",
-   "description": "Sum of Finish Qty across all rows below.",
+   "description": "Sum of Finish Qty across all rows below",
    "fieldname": "total_finish_qty",
    "fieldtype": "Int",
    "in_list_view": 1,
