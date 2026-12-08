@@ -4,8 +4,20 @@ from frappe.utils import flt
 
 
 def create_manufacture_stock_entry(weaving_receipt):
-	"""Called from Weaving Receipt's on_submit. Raises ONE Manufacture
-	Stock Entry for the whole document: one raw-material consumption row
+	"""Called from Weaving Receipt's on_submit. ERPNext allows only ONE
+	finished item per Manufacture Stock Entry, so a receipt with several
+	Items rows (multi item contract) raises one Manufacture entry per row.
+	The receipt's manufacture_stock_entry keeps the first one's name."""
+	wr = weaving_receipt
+	names = [_create_entry(wr, [item_row]) for item_row in (wr.items or [])]
+	if not names:
+		frappe.throw(_("Add at least one item before submitting."))
+	frappe.db.set_value("Weaving Receipt", wr.name, "manufacture_stock_entry", names[0])
+	return names[0]
+
+
+def _create_entry(weaving_receipt, item_rows):
+	"""One Manufacture Stock Entry: one raw-material consumption row
 	per (Weaving Receipt Item row x matching Towel Costing Sheet Materials
 	row), plus one finished-item row per Weaving Receipt Item row.
 
@@ -93,7 +105,7 @@ def create_manufacture_stock_entry(weaving_receipt):
 	# onto once we know the real Total Outgoing Value).
 	tracking = []
 
-	for item_row in wr.items or []:
+	for item_row in item_rows:
 		if not item_row.finish_item:
 			frappe.throw(_("Row #{0}: Finish Item is not set.").format(item_row.idx))
 		if not item_row.towel_costing_sheet:
@@ -231,18 +243,21 @@ def create_manufacture_stock_entry(weaving_receipt):
 	# touched) - no separate se.save() round trip needed first.
 	se.submit()
 
-	frappe.db.set_value("Weaving Receipt", wr.name, "manufacture_stock_entry", se.name)
-
 	return se.name
 
 
 def cancel_linked_stock_entry(weaving_receipt):
-	se_name = weaving_receipt.get("manufacture_stock_entry")
-	if not se_name:
-		return
-	se = frappe.get_doc("Stock Entry", se_name)
-	if se.docstatus == 1:
-		se.cancel()
+	names = set(
+		frappe.get_all(
+			"Stock Entry", filters={"custom_weaving_receipt": weaving_receipt.name, "docstatus": 1}, pluck="name"
+		)
+	)
+	if weaving_receipt.get("manufacture_stock_entry"):
+		names.add(weaving_receipt.get("manufacture_stock_entry"))
+	for name in sorted(names):
+		se = frappe.get_doc("Stock Entry", name)
+		if se.docstatus == 1:
+			se.cancel()
 
 
 def _get_weaving_wastage_percent(tcs, finish_item):
