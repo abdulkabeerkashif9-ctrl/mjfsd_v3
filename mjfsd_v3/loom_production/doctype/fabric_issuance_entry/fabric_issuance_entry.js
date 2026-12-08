@@ -114,6 +114,7 @@ function fetch_rolls_dialog(frm, row) {
 			sales_order: row.sales_order,
 			item_code: row.item_code,
 			weaving_contract: row.weaving_contract,
+			finish_weight: row.finish_weight,
 			exclude_fie: frm.is_new() ? null : frm.doc.name
 		},
 		freeze: true,
@@ -130,7 +131,7 @@ function fetch_rolls_dialog(frm, row) {
 			const have = new Set(rolls.map((x) => x.source_doctype + "|" + x.source_name));
 			mine.forEach((d) => {
 				if (!have.has(d.source_doctype + "|" + d.source_name)) {
-					rolls.push({ source_doctype: d.source_doctype, parent_doc: d.parent_doc, source_name: d.source_name, roll_no: d.roll_no, pcs: d.pcs, weight_kg: d.weight_kg });
+					rolls.push({ source_doctype: d.source_doctype, parent_doc: d.parent_doc, source_name: d.source_name, roll_no: d.roll_no, pcs: d.pcs, weight_kg: flt(row.finish_weight) ? (flt(row.finish_weight) * flt(d.pcs)) / 1000 : d.weight_kg });
 				}
 			});
 			if (!rolls.length) {
