@@ -1,4 +1,4 @@
-{%- set _company = doc.company or frappe.defaults.get_global_default('company') -%}
+{%- set _company = doc.company or frappe.db.get_single_value('Global Defaults', 'default_company') -%}
 {%- set _co = frappe.get_cached_doc('Company', _company) if _company else None -%}
 {%- set _addr = (frappe.call('frappe.contacts.doctype.address.address.get_company_address', _company) or {}) if _company else {} -%}
 {% if doc.docstatus == 2 %}<div class="wm">CANCELLED</div>{% elif doc.docstatus == 0 %}<div class="wm">DRAFT</div>{% endif %}
