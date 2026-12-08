@@ -42,7 +42,7 @@ function pick_receipts(frm, doctype, label) {
 						label: __("Select {0}", [label]),
 						columns: 1,
 						options: rows.map((x) => ({
-							label: `${x.name} | ${x.date || ""} | ${x.supplier || ""} | ${flt(x.qty).toFixed(2)} ${x.uom} @ ${flt(x.rate).toFixed(2)}`,
+							label: `${x.name} | ${x.date || ""} | ${x.supplier || ""} | ${x.rows} row(s) | ${flt(x.qty).toFixed(2)} ${x.uom}`,
 							value: x.name,
 							checked: 0
 						}))
@@ -60,9 +60,10 @@ function pick_receipts(frm, doctype, label) {
 						args: { doctype: doctype, names: names },
 						freeze: true,
 						callback: (res) => {
-							const have = new Set((frm.doc.items || []).map((i) => i.custom_receipt_reference).filter(Boolean));
+							const key = (n, d) => n + "||" + (d || "");
+							const have = new Set((frm.doc.items || []).filter((i) => i.custom_receipt_reference).map((i) => key(i.custom_receipt_reference, i.description)));
 							(res.message || []).forEach((line) => {
-								if (have.has(line.custom_receipt_reference)) {
+								if (have.has(key(line.custom_receipt_reference, line.description))) {
 									return;
 								}
 								if (!frm.doc.supplier && line.supplier) {
@@ -77,6 +78,7 @@ function pick_receipts(frm, doctype, label) {
 										frappe.model.set_value(row.doctype, row.name, "qty", line.qty);
 										frappe.model.set_value(row.doctype, row.name, "rate", line.rate);
 										frappe.model.set_value(row.doctype, row.name, "custom_receipt_reference", line.custom_receipt_reference);
+										frappe.model.set_value(row.doctype, row.name, "description", line.description);
 									}, 300);
 								});
 							});
