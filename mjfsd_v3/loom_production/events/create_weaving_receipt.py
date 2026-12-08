@@ -64,8 +64,7 @@ def _get_weaver_hint(contract):
 @frappe.whitelist()
 def get_weaving_contract_items(weaving_contracts):
 	"""Called once the user picks one or more contracts and clicks Fetch.
-	One Weaving Contract -> one Weaving Receipt Item row (a contract only
-	ever has a single Finish Item, unlike Towel Costing Sheet).
+	One Weaving Contract -> one Weaving Receipt Item row per Finish Item.
 	"""
 	if isinstance(weaving_contracts, str):
 		weaving_contracts = frappe.parse_json(weaving_contracts)
@@ -73,6 +72,28 @@ def get_weaving_contract_items(weaving_contracts):
 	result = []
 	for wc_name in weaving_contracts:
 		wc = frappe.get_doc("Weaving Contract", wc_name)
+		# Multi Item contract: one row per article in its Finish Items table
+		if wc.get("multi_item_weaving_contract") and wc.get("finish_items"):
+			for fi in wc.finish_items:
+				result.append(
+					{
+						"finish_item": fi.finish_item,
+						"gross_weight": fi.gross_weight,
+						"finish_weight": fi.finish_weight,
+						"order_qty": fi.order_qty,
+						"weaving_contract": wc.name,
+						"sales_order": wc.sales_order,
+						"towel_costing_sheet": frappe.db.get_value(
+							"Sales Order Item",
+							{"parent": wc.sales_order, "item_code": fi.finish_item},
+							"custom_towel_costing_sheet",
+						)
+						if wc.sales_order
+						else None,
+						"weaver": wc.weaver,
+					}
+				)
+			continue
 		result.append(
 			{
 				"finish_item": wc.construction,
