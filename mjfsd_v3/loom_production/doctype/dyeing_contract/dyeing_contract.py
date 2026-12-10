@@ -10,6 +10,8 @@ from mjfsd_v3.loom_production.events.issue_fabric import cancel_issued_stock_ent
 class DyeingContract(Document):
 	def validate(self):
 		self.recalculate_totals()
+		if self.get("contract_type") == "Yarn Dyed":
+			return
 		# 2026-09-26 - several dyers per Sales Order: Order Qty is checked
 		# against the AB Qty still unassigned (warn on draft save, block on
 		# submit). Skipped for later saves of an already-submitted contract.
@@ -37,6 +39,13 @@ class DyeingContract(Document):
 		# (lbs)" (your words) - was Rate x Order Qty (Pcs) before; now
 		# Rate x the Issued weight in lbs (what was actually sent out
 		# to be dyed - the billable moment).
+		if self.get("contract_type") == "Yarn Dyed":
+			# yarn lots: LBS is typed (starts from TCS yarn x order qty), Amount = LBS x Rate
+			for row in self.items or []:
+				row.amount = flt(row.rate) * flt(row.lbs)
+			self.contract_amount = sum(flt(row.amount) for row in self.items or [])
+			return
+
 		tcs_cache = {}
 		for row in self.items or []:
 			tcs_finish_weight = _get_tcs_finish_weight(tcs_cache, row.towel_costing_sheet, row.item)

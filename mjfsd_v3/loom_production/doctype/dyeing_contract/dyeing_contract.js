@@ -1,9 +1,41 @@
+// Yarn Dyed contract: only the yarn lots are shown
+const YARN_HIDE_PARENT = [
+	"status", "light_source", "process_type", "section_break_totals", "total_issue_qty", "total_received_qty",
+	"section_break_1", "total_rolls_issued", "total_weight_issued_kg", "column_break_2", "total_rolls_received",
+	"total_weight_received_kg", "column_break_3", "balance_qty", "balance_rolls", "balance_weight_kg"
+];
+const YARN_ONLY_COLS = ["yarn_item", "purpose", "ratio"];
+const FABRIC_ONLY_COLS = [
+	"weave", "finish_weight", "finish_weight_uom", "cut_size", "order_qty", "so_balance", "solid", "stripe", "yarn_dyed",
+	"weft_insertion", "issued_qty", "rolls_issued", "weight_issued_kg", "received_qty", "rolls_received", "weight_received_kg"
+];
+
+function apply_contract_type(frm) {
+	const yarn = frm.doc.contract_type === "Yarn Dyed";
+	YARN_HIDE_PARENT.forEach((f) => frm.toggle_display(f, !yarn));
+	const grid = frm.fields_dict.items && frm.fields_dict.items.grid;
+	if (!grid) {
+		return;
+	}
+	YARN_ONLY_COLS.forEach((f) => grid.update_docfield_property(f, "hidden", yarn ? 0 : 1));
+	FABRIC_ONLY_COLS.forEach((f) => grid.update_docfield_property(f, "hidden", yarn ? 1 : 0));
+	grid.update_docfield_property("lbs", "read_only", yarn ? 0 : 1);
+	frm.refresh_field("items");
+}
+
 frappe.ui.form.on("Dyeing Contract", {
+	contract_type(frm) {
+		apply_contract_type(frm);
+	},
 	refresh(frm) {
-		if (frm.doc.docstatus === 0) {
+		apply_contract_type(frm);
+		const yarn_dyed = frm.doc.contract_type === "Yarn Dyed";
+		if (frm.doc.docstatus === 0 && !yarn_dyed) {
 			frm.add_custom_button(__("Sales Order"), () => get_items_from_sales_orders(frm), __("Get Items From"));
 		}
-		if (frm.doc.docstatus === 1) {
+		if (frm.doc.docstatus === 1 && yarn_dyed) {
+			frm.add_custom_button(__("Create Dyeing Receipt"), () => create_dyeing_receipt(frm));
+		} else if (frm.doc.docstatus === 1) {
 			// "Create Dyeing Receipt": same "create a prefilled draft and route to
 			// it" pattern already used by Weaving Contract's own "Weaving
 			// Receipt" button, reusing Dyeing Receipt's existing
@@ -74,12 +106,19 @@ function get_items_from_sales_orders(frm) {
 frappe.ui.form.on("Dyeing Contract Item", {
 	order_qty: (frm, cdt, cdn) => recalc_dyeing_row(frm, cdt, cdn),
 	rate: (frm, cdt, cdn) => recalc_dyeing_row(frm, cdt, cdn),
+	lbs: (frm, cdt, cdn) => recalc_dyeing_row(frm, cdt, cdn),
 	finish_weight: (frm, cdt, cdn) => recalc_dyeing_row(frm, cdt, cdn),
 	items_remove: (frm) => recalc_contract_amount(frm)
 });
 
 function recalc_dyeing_row(frm, cdt, cdn) {
 	const row = locals[cdt][cdn];
+	if (frm.doc.contract_type === "Yarn Dyed") {
+		// LBS is typed on a yarn lot: Amount = LBS x Rate
+		frappe.model.set_value(cdt, cdn, "amount", flt(row.rate) * flt(row.lbs));
+		recalc_contract_amount(frm);
+		return;
+	}
 	const fw = flt(row.finish_weight);
 	const lbs = row.finish_weight_uom === "LBS/Dozen"
 		? flt(row.order_qty) * (fw / 12)

@@ -13,6 +13,12 @@ from mjfsd_v3.loom_production.events.create_repack_stock_entry_from_dyeing_recei
 class DyeingReceipt(Document):
 	def validate(self):
 		# Color is chosen per row (default = the color the roll was issued for): Color Batch, Rate and Wastage % follow it
+		if self.get("contract_type") == "Yarn Dyed":
+			# yarn lots: Amount = Rate x Actual Weight (LBS); no rolls, pieces or stock movement
+			for row in self.items or []:
+				row.weight_received_lbs = flt(row.weight_received_kg)
+				row.amount = flt(row.rate) * flt(row.weight_received_kg)
+			return
 		for row in self.items or []:
 			resolve_color_fields(row)
 		self.validate_rolls()
@@ -37,6 +43,11 @@ class DyeingReceipt(Document):
 			frappe.throw(_("Roll# {0} is already received on {1}.").format(other[0][0], other[0][1]))
 
 	def before_submit(self):
+		if self.get("contract_type") == "Yarn Dyed":
+			for row in self.items or []:
+				if not flt(row.weight_received_kg):
+					frappe.throw(_("Row {0}: Actual Weight (LBS) is required.").format(row.idx))
+			return
 		# Actual Rolls and Actual Weight are mandatory when something is received
 		for row in self.items or []:
 			if flt(row.received_qty) and not (flt(row.rolls_received) and flt(row.weight_received_kg)):
@@ -45,6 +56,8 @@ class DyeingReceipt(Document):
 				)
 
 	def on_submit(self):
+		if self.get("contract_type") == "Yarn Dyed":
+			return   # no stock movement is made for yarn dyeing
 		create_repack_stock_entry(self)
 
 	def before_cancel(self):

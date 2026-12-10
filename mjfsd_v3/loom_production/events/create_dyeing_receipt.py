@@ -39,6 +39,27 @@ def get_dyeing_contract_items(dyeing_contracts):
 	rows = []
 	for dc_name in dyeing_contracts:
 		dc = frappe.get_doc("Dyeing Contract", dc_name)
+		if dc.get("contract_type") == "Yarn Dyed":
+			for row in dc.items:
+				rows.append(
+					{
+						"item": row.item,
+						"yarn_item": row.yarn_item,
+						"purpose": row.purpose,
+						"ratio": row.ratio,
+						"color": row.color,
+						"weight_received_kg": flt(row.lbs),   # Actual Weight (LBS) starts from the contract LBS
+						"dyeing_wastage_percent": row.dyeing_wastage_percent,
+						"rate": row.rate,
+						"sales_order": row.sales_order,
+						"towel_costing_sheet": row.towel_costing_sheet,
+						"dyeing_contract": dc.name,
+						"dyeing_contract_item": row.name,
+						"supplier": dc.supplier,
+						"contract_type": "Yarn Dyed",
+					}
+				)
+			continue
 		for row in dc.items:
 			color_batch = _get_color_batch(row.sales_order, row.item, row.color)
 			rows.append(
@@ -84,8 +105,11 @@ def create_dyeing_receipt_from_dyeing_contract(dyeing_contract):
 
 	dr = frappe.new_doc("Dyeing Receipt")
 	dr.supplier = dc.supplier
-	_default_warehouses(dr)
+	dr.contract_type = dc.get("contract_type") or "Fabric Dyed"
+	if dr.contract_type != "Yarn Dyed":
+		_default_warehouses(dr)
 	for data in rows:
+		data.pop("contract_type", None)
 		dr.append("items", data)
 
 	return dr

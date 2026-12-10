@@ -6,6 +6,9 @@
  "engine": "InnoDB",
  "field_order": [
   "item",
+  "yarn_item",
+  "purpose",
+  "ratio",
   "roll_no",
   "issued_qty",
   "issued_weight",
@@ -272,6 +275,26 @@
    "hidden": 1,
    "no_copy": 1,
    "in_list_view": 0
+  },
+  {
+   "fieldname": "yarn_item",
+   "fieldtype": "Link",
+   "label": "Yarn",
+   "options": "Item",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "purpose",
+   "fieldtype": "Select",
+   "label": "Purpose",
+   "options": "\nPile\nWeft\nFancy\nGround",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "ratio",
+   "fieldtype": "Float",
+   "label": "Ratio",
+   "in_list_view": 1
   }
  ],
  "index_web_pages_for_search": 1,

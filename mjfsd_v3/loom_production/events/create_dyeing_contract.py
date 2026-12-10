@@ -12,6 +12,7 @@ def create_dyeing_contract_from_sales_order(sales_order):
 		frappe.throw(_("Sales Order must be submitted first - Color/Greige batches are only created on submit."))
 
 	dc = frappe.new_doc("Dyeing Contract")
+	dc.contract_type = "Fabric Dyed"
 	dc.sales_order = so.name
 
 	# 2026-09-26 - several dyers per Sales Order: each new contract is
@@ -27,6 +28,68 @@ def create_dyeing_contract_from_sales_order(sales_order):
 			frappe.throw(_("The full AB Qty of every row on {0} is already assigned to submitted Dyeing Contracts.").format(so.name))
 		frappe.throw(_("No Sales Order Items have a Color set - nothing to send for dyeing."))
 
+	return dc
+
+
+def _non_solid(dyeing_type):
+	return bool(dyeing_type) and dyeing_type != "Solid"
+
+
+@frappe.whitelist()
+def has_non_solid_dyeing(sales_order):
+	"""True when a TCS of this Sales Order has a Finish Item row (of an article on the order) whose Dyeing Type is set and not Solid."""
+	so = frappe.get_doc("Sales Order", sales_order)
+	cache = {}
+	for row in so.items:
+		tcs = row.get("custom_towel_costing_sheet")
+		if _non_solid((get_tcs_finish_row(cache, tcs, row.item_code) or {}).get("dyeing_type")):
+			return True
+	return False
+
+
+@frappe.whitelist()
+def create_yarn_dyeing_contract_from_sales_order(sales_order):
+	"""Yarn Dyeing Contract: one row per TCS Materials row of every article whose Dyeing Type is not Solid. Weft Insertion articles
+	take only the Weft yarn. LBS = Yarn Required (lbs per piece) x AB Qty (else Qty) of the order row; every figure stays editable,
+	the user duplicates rows and sets the ratio / color of each dyed lot himself."""
+	so = frappe.get_doc("Sales Order", sales_order)
+	if so.docstatus != 1:
+		frappe.throw(_("Sales Order must be submitted first."))
+
+	dc = frappe.new_doc("Dyeing Contract")
+	dc.contract_type = "Yarn Dyed"
+	dc.sales_order = so.name
+	cache = {}
+	for row in so.items:
+		tcs_name = row.get("custom_towel_costing_sheet")
+		finish = get_tcs_finish_row(cache, tcs_name, row.item_code) or {}
+		dyeing_type = finish.get("dyeing_type")
+		if not _non_solid(dyeing_type):
+			continue
+		qty = flt(row.get("custom_ab_qty")) or flt(row.qty)
+		for m in cache[tcs_name].get("materials") or []:
+			if m.item != row.item_code or not m.raw_material:
+				continue
+			if dyeing_type == "Weft Insertion" and m.get("for") != "Weft":
+				continue
+			dc.append(
+				"items",
+				{
+					"item": row.item_code,
+					"yarn_item": m.raw_material,
+					"purpose": m.get("for"),
+					"ratio": flt(m.ratio),
+					"color": m.get("color") or row.get("custom_color"),
+					"order_qty": qty,
+					"lbs": flt(m.yarn_required_in_lbs) * qty,
+					"dyeing_wastage_percent": _get_dyeing_wastage_percent(tcs_name, row.item_code),
+					"sales_order": so.name,
+					"sales_order_item": row.name,
+					"towel_costing_sheet": tcs_name,
+				},
+			)
+	if not dc.items:
+		frappe.throw(_("No yarn to dye: no article of {0} has a Dyeing Type other than Solid with Materials.").format(so.name))
 	return dc
 
 

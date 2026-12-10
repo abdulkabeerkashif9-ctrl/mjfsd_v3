@@ -3,7 +3,7 @@ from frappe.utils import flt
 
 LBS_PER_KG = 2.2046
 # Dyeing Type on the Towel Costing Sheet's Finish Item row -> the qty field it fills
-DYEING_TYPE_FIELDS = {"Solid": "solid", "Stripe": "stripe", "Yarn Dyed": "yarn_dyed"}
+DYEING_TYPE_FIELDS = {"Solid": "solid", "Stripe": "stripe", "Yarn Dyed": "yarn_dyed", "Weft Insertion": "weft_insertion"}
 
 
 def get_tcs_finish_row(cache, towel_costing_sheet, item_code):

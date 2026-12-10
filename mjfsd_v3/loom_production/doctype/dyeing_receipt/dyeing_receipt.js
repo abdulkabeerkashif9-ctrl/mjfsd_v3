@@ -1,6 +1,30 @@
+// Yarn Dyed receipt: only the yarn lots are shown
+const YARN_HIDE_PARENT = ["vehicle_no", "driver", "receiver_name", "source_warehouse", "target_warehouse", "total_received_qty", "remarks"];
+const YARN_ONLY_COLS = ["yarn_item", "purpose", "ratio"];
+const FABRIC_ONLY_COLS = [
+	"roll_no", "issued_qty", "issued_weight", "weave", "gross_weight", "finish_weight", "party_rolls", "party_qty", "party_weight",
+	"received_qty", "rolls_received", "weight_received_lbs"
+];
+
+function apply_contract_type(frm) {
+	const yarn = frm.doc.contract_type === "Yarn Dyed";
+	YARN_HIDE_PARENT.forEach((f) => frm.toggle_display(f, !yarn));
+	const grid = frm.fields_dict.items && frm.fields_dict.items.grid;
+	if (!grid) {
+		return;
+	}
+	YARN_ONLY_COLS.forEach((f) => grid.update_docfield_property(f, "hidden", yarn ? 0 : 1));
+	FABRIC_ONLY_COLS.forEach((f) => grid.update_docfield_property(f, "hidden", yarn ? 1 : 0));
+	frm.refresh_field("items");
+}
+
 frappe.ui.form.on("Dyeing Receipt", {
+	contract_type(frm) {
+		apply_contract_type(frm);
+	},
 	refresh(frm) {
-		if (frm.doc.docstatus === 0) {
+		apply_contract_type(frm);
+		if (frm.doc.docstatus === 0 && frm.doc.contract_type !== "Yarn Dyed") {
 			frm.add_custom_button(__("Select Rolls"), () => select_rolls_dialog(frm));
 		}
 		if (frm.is_new()) {
