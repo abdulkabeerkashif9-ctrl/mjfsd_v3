@@ -2,7 +2,13 @@ import frappe
 from frappe import _
 from frappe.utils import flt
 
-from mjfsd_v3.loom_production.events.dyeing_calc import apply_row_details, get_tcs_finish_row
+from mjfsd_v3.loom_production.events.dyeing_calc import apply_row_details, calc_yarn_lbs, get_tcs_finish_row
+
+
+@frappe.whitelist()
+def get_tcs_greige_weight(towel_costing_sheet, item):
+	"""Greige weight (grams) of the item on the sheet - for the Yarn Dyed LBS preview"""
+	return flt((get_tcs_finish_row({}, towel_costing_sheet, item) or {}).get("greige_weight"))
 
 
 @frappe.whitelist()
@@ -81,7 +87,9 @@ def create_yarn_dyeing_contract_from_sales_order(sales_order):
 					"ratio": flt(m.ratio),
 					"color": m.get("color") or row.get("custom_color"),
 					"order_qty": qty,
-					"lbs": flt(m.yarn_required_in_lbs) * qty,
+					"lbs": calc_yarn_lbs(qty, finish.get("greige_weight"), m.ratio)
+					if flt(finish.get("greige_weight"))
+					else flt(m.yarn_required_in_lbs) * qty,
 					"dyeing_wastage_percent": _get_dyeing_wastage_percent(tcs_name, row.item_code),
 					"sales_order": so.name,
 					"sales_order_item": row.name,

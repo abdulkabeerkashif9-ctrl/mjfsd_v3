@@ -18,6 +18,7 @@ def get_tcs_finish_row(cache, towel_costing_sheet, item_code):
 		if row.article == item_code:
 			return {
 				"finish_weight": flt(row.finish_weight),
+				"greige_weight": flt(row.get("greige_weight")),
 				"uom": row.uom or "Gram",
 				"dyeing_type": row.get("custom_dyeing_type"),
 				"cut_size": row.get("custom_cut_size"),
@@ -33,6 +34,11 @@ def calc_lbs(ab_qty, finish_weight, uom):
 	if uom == "LBS/Dozen":
 		return flt(ab_qty) * (flt(finish_weight) / 12)
 	return flt(ab_qty) * (flt(finish_weight) / 1000) * LBS_PER_KG
+
+
+def calc_yarn_lbs(order_qty, greige_weight, ratio):
+	"""Yarn Dyed lot LBS = Order Qty x (Greige Weight g / 1000) x 2.2046 x Ratio / 100"""
+	return flt(order_qty) * (flt(greige_weight) / 1000) * LBS_PER_KG * flt(ratio) / 100
 
 
 def apply_row_details(row, tcs_row):

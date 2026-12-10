@@ -95,6 +95,7 @@ frappe.ui.form.on("Dyeing Contract Item", {
 	order_qty: (frm, cdt, cdn) => recalc_dyeing_row(frm, cdt, cdn),
 	rate: (frm, cdt, cdn) => recalc_dyeing_row(frm, cdt, cdn),
 	lbs: (frm, cdt, cdn) => recalc_dyeing_row(frm, cdt, cdn),
+	ratio: (frm, cdt, cdn) => recalc_dyeing_row(frm, cdt, cdn),
 	finish_weight: (frm, cdt, cdn) => recalc_dyeing_row(frm, cdt, cdn),
 	items_remove: (frm) => recalc_contract_amount(frm)
 });
@@ -102,9 +103,25 @@ frappe.ui.form.on("Dyeing Contract Item", {
 function recalc_dyeing_row(frm, cdt, cdn) {
 	const row = locals[cdt][cdn];
 	if (frm.doc.contract_type === "Yarn Dyed") {
-		// LBS is typed on a yarn lot: Amount = LBS x Rate
-		frappe.model.set_value(cdt, cdn, "amount", flt(row.rate) * flt(row.lbs));
-		recalc_contract_amount(frm);
+		// LBS = Order Qty x Greige Weight (TCS) x Ratio; Amount = LBS x Rate
+		const finish_yarn = (lbs) => {
+			frappe.model.set_value(cdt, cdn, "amount", flt(row.rate) * flt(lbs));
+			recalc_contract_amount(frm);
+		};
+		if (row.towel_costing_sheet && row.item) {
+			frappe.call({
+				method: "mjfsd_v3.loom_production.events.create_dyeing_contract.get_tcs_greige_weight",
+				args: { towel_costing_sheet: row.towel_costing_sheet, item: row.item },
+				callback: (r) => {
+					const g = flt(r.message);
+					if (g) {
+						const lbs = flt(row.order_qty) * (g / 1000) * 2.2046 * flt(row.ratio) / 100;
+						frappe.model.set_value(cdt, cdn, "lbs", lbs);
+						finish_yarn(lbs);
+					} else finish_yarn(row.lbs);
+				}
+			});
+		} else finish_yarn(row.lbs);
 		return;
 	}
 	const fw = flt(row.finish_weight);
