@@ -61,9 +61,9 @@
    "fieldtype": "Link",
    "label": "Color",
    "options": "Color",
-   "read_only": 1,
    "in_list_view": 1,
-   "columns": 2
+   "columns": 2,
+   "read_only_depends_on": "eval:parent.contract_type!='Yarn Dyed'"
   },
   {
    "fieldname": "finish_weight",
@@ -98,10 +98,10 @@
    "fieldname": "lbs",
    "fieldtype": "Float",
    "label": "LBS",
-   "read_only": 1,
    "precision": "2",
    "in_list_view": 1,
-   "columns": 1
+   "columns": 1,
+   "read_only_depends_on": "eval:parent.contract_type!='Yarn Dyed'"
   },
   {
    "fieldname": "so_balance",

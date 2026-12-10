@@ -4,23 +4,10 @@ const YARN_HIDE_PARENT = [
 	"section_break_1", "total_rolls_issued", "total_weight_issued_kg", "column_break_2", "total_rolls_received",
 	"total_weight_received_kg", "column_break_3", "balance_qty", "balance_rolls", "balance_weight_kg"
 ];
-const YARN_ONLY_COLS = ["yarn_item", "purpose", "ratio"];
-const FABRIC_ONLY_COLS = [
-	"weave", "finish_weight", "finish_weight_uom", "cut_size", "order_qty", "so_balance", "solid", "stripe", "yarn_dyed",
-	"weft_insertion", "issued_qty", "rolls_issued", "weight_issued_kg", "received_qty", "rolls_received", "weight_received_kg"
-];
 
 function apply_contract_type(frm) {
 	const yarn = frm.doc.contract_type === "Yarn Dyed";
 	YARN_HIDE_PARENT.forEach((f) => frm.toggle_display(f, !yarn));
-	const grid = frm.fields_dict.items && frm.fields_dict.items.grid;
-	if (!grid) {
-		return;
-	}
-	YARN_ONLY_COLS.forEach((f) => grid.update_docfield_property(f, "hidden", yarn ? 0 : 1));
-	FABRIC_ONLY_COLS.forEach((f) => grid.update_docfield_property(f, "hidden", yarn ? 1 : 0));
-	grid.update_docfield_property("lbs", "read_only", yarn ? 0 : 1);
-	frm.refresh_field("items");
 }
 
 frappe.ui.form.on("Dyeing Contract", {
