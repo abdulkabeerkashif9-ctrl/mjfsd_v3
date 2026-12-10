@@ -21,6 +21,7 @@ frappe.ui.form.on("Dyeing Contract", {
 			frm.add_custom_button(__("Sales Order"), () => get_items_from_sales_orders(frm), __("Get Items From"));
 		}
 		if (frm.doc.docstatus === 1 && yarn_dyed) {
+			frm.add_custom_button(__("Issue Yarn"), () => issue_yarn_dialog(frm)).addClass("btn-primary");
 			frm.add_custom_button(__("Create Dyeing Receipt"), () => create_dyeing_receipt(frm));
 		} else if (frm.doc.docstatus === 1) {
 			// "Create Dyeing Receipt": same "create a prefilled draft and route to
@@ -156,6 +157,68 @@ function issue_fabric(frm) {
 			}
 			frappe.model.sync(r.message);
 			frappe.set_route("Form", r.message.doctype, r.message.name);
+		}
+	});
+}
+
+
+// Issue Yarn (Yarn Dyed contract): one line per yarn, Qty To Issue starts at what is still to be issued
+function issue_yarn_dialog(frm) {
+	frappe.call({
+		method: "mjfsd_v3.loom_production.events.issue_yarn_dyeing.get_yarn_issue_rows",
+		args: { dyeing_contract: frm.doc.name },
+		callback: (r) => {
+			const rows = r.message || [];
+			if (!rows.length) {
+				frappe.msgprint(__("No yarn rows on this Dyeing Contract."));
+				return;
+			}
+			const esc = frappe.utils.escape_html;
+			const d = new frappe.ui.Dialog({
+				title: __("Issue Yarn"),
+				size: "large",
+				fields: [{ fieldtype: "HTML", fieldname: "rows_html" }],
+				primary_action_label: __("Issue"),
+				primary_action: () => {
+					const entries = rows
+						.map((x, i) => ({
+							yarn_item: x.yarn_item,
+							qty: flt(d.$wrapper.find(`[data-row-index="${i}"] [data-field="qty"]`).val())
+						}))
+						.filter((e) => e.qty > 0);
+					if (!entries.length) {
+						frappe.msgprint(__("Enter a qty to issue for at least one yarn."));
+						return;
+					}
+					frappe.call({
+						method: "mjfsd_v3.loom_production.events.issue_yarn_dyeing.issue_yarn",
+						args: { dyeing_contract: frm.doc.name, rows: entries },
+						freeze: true,
+						callback: (res) => {
+							if (!res.message) {
+								return;
+							}
+							d.hide();
+							frappe.model.sync(res.message);
+							frappe.set_route("Form", res.message.doctype, res.message.name);
+						}
+					});
+				}
+			});
+			const body = rows
+				.map(
+					(x, i) => `<tr data-row-index="${i}">
+					<td>${esc(x.yarn_item)}</td>
+					<td class="text-right">${format_number(x.lbs)}</td>
+					<td class="text-right">${format_number(x.issued)}</td>
+					<td class="text-right">${format_number(x.remaining)}</td>
+					<td><input type="number" step="any" class="form-control" data-field="qty" value="${flt(x.remaining, 3)}"></td></tr>`
+				)
+				.join("");
+			d.fields_dict.rows_html.$wrapper.html(`<div style="overflow-x:auto"><table class="table table-bordered">
+				<thead><tr><th>${__("Yarn")}</th><th class="text-right">${__("Contract LBS")}</th><th class="text-right">${__("Issued So Far")}</th>
+				<th class="text-right">${__("Remaining")}</th><th>${__("Qty To Issue (Lbs)")}</th></tr></thead><tbody>${body}</tbody></table></div>`);
+			d.show();
 		}
 	});
 }

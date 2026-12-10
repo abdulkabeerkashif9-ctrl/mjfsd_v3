@@ -8,6 +8,16 @@
    "fieldtype": "Currency",
    "label": "Salary Per Day",
    "insert_after": "supplier_group"
+  },
+  {
+   "dt": "Supplier",
+   "doctype": "Custom Field",
+   "name": "Supplier-custom_supplier_warehouse",
+   "fieldname": "custom_supplier_warehouse",
+   "fieldtype": "Link",
+   "label": "Supplier Warehouse",
+   "options": "Warehouse",
+   "insert_after": "supplier_type"
   }
  ],
  "custom_perms": [],
