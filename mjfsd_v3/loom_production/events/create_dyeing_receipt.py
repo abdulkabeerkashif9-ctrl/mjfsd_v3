@@ -45,6 +45,7 @@ def get_dyeing_contract_items(dyeing_contracts):
 					{
 						"item": row.item,
 						"yarn_item": row.yarn_item,
+						"yarn_batch": row.get("yarn_batch"),
 						"purpose": row.purpose,
 						"ratio": row.ratio,
 						"color": row.color,

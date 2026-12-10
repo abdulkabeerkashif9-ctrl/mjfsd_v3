@@ -66,6 +66,9 @@ def create_yarn_dyeing_contract_from_sales_order(sales_order):
 	dc.contract_type = "Yarn Dyed"
 	dc.sales_order = so.name
 	cache = {}
+	left = {}   # ratio still to be dyed per (SO row, yarn, purpose) - what submitted contracts took is not fetched again
+	for key, used_ratio in get_yarn_dyeing_used(so.name).items():
+		left[key] = -used_ratio
 	for row in so.items:
 		tcs_name = row.get("custom_towel_costing_sheet")
 		finish = get_tcs_finish_row(cache, tcs_name, row.item_code) or {}
@@ -78,18 +81,26 @@ def create_yarn_dyeing_contract_from_sales_order(sales_order):
 				continue
 			if dyeing_type == "Weft Insertion" and m.get("for") != "Weft":
 				continue
+			key = (row.name, m.raw_material, m.get("for") or "")
+			# a yarn repeated on the TCS is consumed in order
+			remaining = flt(m.ratio) + left.get(key, 0)
+			take = min(flt(m.ratio), remaining)
+			left[key] = remaining - take
+			if take <= 0.0001:
+				continue
+			m_ratio = take
 			dc.append(
 				"items",
 				{
 					"item": row.item_code,
 					"yarn_item": m.raw_material,
 					"purpose": m.get("for"),
-					"ratio": flt(m.ratio),
+					"ratio": m_ratio,
 					"color": m.get("color") or row.get("custom_color"),
 					"order_qty": qty,
-					"lbs": calc_yarn_lbs(qty, finish.get("greige_weight"), m.ratio)
+					"lbs": calc_yarn_lbs(qty, finish.get("greige_weight"), m_ratio)
 					if flt(finish.get("greige_weight"))
-					else flt(m.yarn_required_in_lbs) * qty,
+					else flt(m.yarn_required_in_lbs) * qty * (m_ratio / flt(m.ratio) if flt(m.ratio) else 1),
 					"dyeing_wastage_percent": _get_dyeing_wastage_percent(tcs_name, row.item_code),
 					"sales_order": so.name,
 					"sales_order_item": row.name,
@@ -97,7 +108,7 @@ def create_yarn_dyeing_contract_from_sales_order(sales_order):
 				},
 			)
 	if not dc.items:
-		frappe.throw(_("No yarn to dye: no article of {0} has a Dyeing Type other than Solid with Materials.").format(so.name))
+		frappe.throw(_("No yarn left to dye: no article of {0} has a Dyeing Type other than Solid with Materials, or all its yarn ratio is already on submitted Yarn Dyeing Contracts.").format(so.name))
 	return dc
 
 
@@ -168,10 +179,70 @@ def get_items_from_sales_orders(sales_orders):
 	return out
 
 
+def get_yarn_dyeing_used(sales_order, exclude_contract=None):
+	"""{(Sales Order Item row, yarn item, purpose): Ratio on SUBMITTED Yarn Dyed contracts} - ratio is what is split into colours."""
+	conditions = "dc.docstatus = 1 and dc.contract_type = 'Yarn Dyed' and dci.sales_order = %(so)s"
+	values = {"so": sales_order}
+	if exclude_contract:
+		conditions += " and dc.name != %(exclude)s"
+		values["exclude"] = exclude_contract
+	rows = frappe.db.sql(
+		f"""
+		select dci.sales_order_item, dci.yarn_item, ifnull(dci.purpose, '') as purpose, sum(dci.ratio) as ratio
+		from `tabDyeing Contract Item` dci
+		inner join `tabDyeing Contract` dc on dc.name = dci.parent and dci.parenttype = 'Dyeing Contract'
+		where {conditions}
+		group by dci.sales_order_item, dci.yarn_item, ifnull(dci.purpose, '')
+		""",
+		values,
+		as_dict=True,
+	)
+	return {(r.sales_order_item, r.yarn_item, r.purpose): flt(r.ratio) for r in rows}
+
+
+def validate_yarn_dyeing_balance(doc, hard=True):
+	"""Yarn Dyed: the ratios of one yarn (+ purpose) on a Sales Order item, over all submitted contracts and this one,
+	can't add up to more than the ratio on the Towel Costing Sheet Materials."""
+	asked = {}
+	for row in doc.get("items") or []:
+		if row.get("sales_order_item") and row.get("yarn_item"):
+			key = (row.sales_order_item, row.yarn_item, row.get("purpose") or "")
+			asked[key] = asked.get(key, 0) + flt(row.ratio)
+	if not asked:
+		return
+	used, tcs_cache, over = {}, {}, []
+	for (so_item, yarn, purpose), ratio in asked.items():
+		so = doc.get("sales_order") or frappe.db.get_value("Sales Order Item", so_item, "parent")
+		if so not in used:
+			used[so] = get_yarn_dyeing_used(so, exclude_contract=doc.name)
+		item_code, tcs = frappe.db.get_value("Sales Order Item", so_item, ["item_code", "custom_towel_costing_sheet"]) or (None, None)
+		if not tcs:
+			continue
+		if tcs not in tcs_cache:
+			tcs_cache[tcs] = frappe.get_doc("Towel Costing Sheet", tcs)
+		total = sum(
+			flt(m.ratio)
+			for m in tcs_cache[tcs].get("materials") or []
+			if m.item == item_code and m.raw_material == yarn and (m.get("for") or "") == purpose
+		)
+		left = total - flt(used[so].get((so_item, yarn, purpose)))
+		if ratio > left + 0.001:
+			over.append(_("{0} / {1} {2}: ratio {3} entered, only {4} of {5} left").format(item_code, yarn, purpose, ratio, max(left, 0), total))
+	if not over:
+		return
+	msg = _("Ratio exceeds the TCS ratio still unassigned:") + "<br>" + "<br>".join(over)
+	if hard:
+		frappe.throw(msg, title=_("Ratio Balance Exceeded"))
+	frappe.msgprint(msg + "<br><br>" + _("You can save, but it will be blocked on submit."), indicator="orange", title=_("Ratio Balance"))
+
+
 def get_dyeing_used(sales_order, exclude_contract=None):
 	"""{Sales Order Item row name: Order Qty on SUBMITTED Dyeing Contracts}.
 	Always re-read, never stored - cancelling a contract frees its qty."""
-	conditions = "dc.docstatus = 1 and dci.sales_order = %(so)s and ifnull(dci.sales_order_item, '') != ''"
+	conditions = (
+		"dc.docstatus = 1 and ifnull(dc.contract_type, '') != 'Yarn Dyed' and dci.sales_order = %(so)s "
+		"and ifnull(dci.sales_order_item, '') != ''"
+	)
 	values = {"so": sales_order}
 	if exclude_contract:
 		conditions += " and dc.name != %(exclude)s"

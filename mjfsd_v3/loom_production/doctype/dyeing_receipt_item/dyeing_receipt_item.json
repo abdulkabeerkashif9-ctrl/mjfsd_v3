@@ -7,6 +7,7 @@
  "field_order": [
   "item",
   "yarn_item",
+  "yarn_batch",
   "purpose",
   "ratio",
   "roll_no",
@@ -295,6 +296,15 @@
    "fieldtype": "Float",
    "label": "Ratio",
    "in_list_view": 1
+  },
+  {
+   "fieldname": "yarn_batch",
+   "fieldtype": "Link",
+   "label": "Yarn Batch",
+   "options": "Batch",
+   "read_only": 1,
+   "no_copy": 1,
+   "in_list_view": 0
   }
  ],
  "index_web_pages_for_search": 1,

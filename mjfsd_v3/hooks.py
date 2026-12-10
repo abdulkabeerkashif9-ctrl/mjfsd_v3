@@ -8,6 +8,7 @@ after_migrate = [
 	"mjfsd_v3.loom_production.install_dashboards.sync",
 	"mjfsd_v3.loom_production.install_print_formats.sync",
 	"mjfsd_v3.loom_production.install_charge_items.sync",
+	"mjfsd_v3.loom_production.events.create_yarn_dyeing_entry.ensure_entry_type",
 ]
 
 app_name = "mjfsd_v3"

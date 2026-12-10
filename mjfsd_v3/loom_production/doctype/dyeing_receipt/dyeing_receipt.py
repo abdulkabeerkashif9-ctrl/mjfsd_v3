@@ -4,6 +4,7 @@ from frappe.model.document import Document
 from frappe.utils import flt
 
 from mjfsd_v3.loom_production.events.create_dyeing_receipt import resolve_color_fields
+from mjfsd_v3.loom_production.events.create_yarn_dyeing_entry import create_yarn_dyeing_entry
 from mjfsd_v3.loom_production.events.create_repack_stock_entry_from_dyeing_receipt import (
 	cancel_linked_stock_entry,
 	create_repack_stock_entry,
@@ -57,7 +58,8 @@ class DyeingReceipt(Document):
 
 	def on_submit(self):
 		if self.get("contract_type") == "Yarn Dyed":
-			return   # no stock movement is made for yarn dyeing
+			create_yarn_dyeing_entry(self)
+			return
 		create_repack_stock_entry(self)
 
 	def before_cancel(self):
@@ -67,7 +69,14 @@ class DyeingReceipt(Document):
 
 	def on_cancel(self):
 		self.ignore_linked_doctypes = ("Stock Entry",)
-		cancel_linked_stock_entry(self)
+		if self.get("contract_type") == "Yarn Dyed":
+			# no fabric totals were rolled up on submit, so only the Yarn Dyeing Entry is reversed
+			if self.repack_stock_entry:
+				se = frappe.get_doc("Stock Entry", self.repack_stock_entry)
+				if se.docstatus == 1:
+					se.cancel()
+		else:
+			cancel_linked_stock_entry(self)
 		# any other submitted Stock Entry made from this receipt (not recorded on it) would keep it from cancelling
 		for name in frappe.get_all(
 			"Stock Entry", filters={"custom_dyeing_receipt": self.name, "docstatus": 1}, pluck="name"

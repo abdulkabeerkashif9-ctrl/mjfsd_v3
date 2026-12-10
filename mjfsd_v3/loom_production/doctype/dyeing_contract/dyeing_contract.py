@@ -2,8 +2,9 @@ import frappe
 from frappe.model.document import Document
 from frappe.utils import flt
 
-from mjfsd_v3.loom_production.events.create_dyeing_contract import validate_dyeing_balance
+from mjfsd_v3.loom_production.events.create_dyeing_contract import validate_dyeing_balance, validate_yarn_dyeing_balance
 from mjfsd_v3.loom_production.events.dyeing_calc import apply_row_details, calc_yarn_lbs, get_tcs_finish_row
+from mjfsd_v3.loom_production.events.yarn_dyeing_batches import create_yarn_batches, release_yarn_batches
 from mjfsd_v3.loom_production.events.issue_fabric import cancel_issued_stock_entries
 
 
@@ -11,6 +12,8 @@ class DyeingContract(Document):
 	def validate(self):
 		self.recalculate_totals()
 		if self.get("contract_type") == "Yarn Dyed":
+			if self.docstatus == 0 or getattr(self, "_action", None) == "submit":
+				validate_yarn_dyeing_balance(self, hard=self.docstatus == 1)
 			return
 		# 2026-09-26 - several dyers per Sales Order: Order Qty is checked
 		# against the AB Qty still unassigned (warn on draft save, block on
@@ -18,7 +21,13 @@ class DyeingContract(Document):
 		if self.docstatus == 0 or getattr(self, "_action", None) == "submit":
 			validate_dyeing_balance(self, hard=self.docstatus == 1)
 
+	def on_submit(self):
+		if self.get("contract_type") == "Yarn Dyed":
+			create_yarn_batches(self)
+
 	def on_cancel(self):
+		if self.get("contract_type") == "Yarn Dyed":
+			release_yarn_batches(self)
 		cancel_issued_stock_entries(self)
 
 	def recalculate_totals(self):
