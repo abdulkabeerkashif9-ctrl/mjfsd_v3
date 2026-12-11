@@ -220,11 +220,15 @@ def validate_yarn_dyeing_balance(doc, hard=True):
 			continue
 		if tcs not in tcs_cache:
 			tcs_cache[tcs] = frappe.get_doc("Towel Costing Sheet", tcs)
-		total = sum(
-			flt(m.ratio)
-			for m in tcs_cache[tcs].get("materials") or []
-			if m.item == item_code and m.raw_material == yarn and (m.get("for") or "") == purpose
-		)
+		norm = lambda v: (v or "").strip().lower()
+		mats = [
+			m for m in tcs_cache[tcs].get("materials") or []
+			if norm(m.item) == norm(item_code) and norm(m.raw_material) == norm(yarn)
+		]
+		same_purpose = [m for m in mats if norm(m.get("for")) == norm(purpose)]
+		total = sum(flt(m.ratio) for m in (same_purpose or mats))
+		if total <= 0:
+			continue   # the TCS gives no ratio for this yarn - nothing to compare with
 		left = total - flt(used[so].get((so_item, yarn, purpose)))
 		if ratio > left + 0.001:
 			over.append(_("{0} / {1} {2}: ratio {3} entered, only {4} of {5} left").format(item_code, yarn, purpose, ratio, max(left, 0), total))
