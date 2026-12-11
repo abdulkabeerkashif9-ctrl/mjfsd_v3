@@ -110,12 +110,12 @@ function recalc_dyeing_row(frm, cdt, cdn) {
 		};
 		if (row.towel_costing_sheet && row.item) {
 			frappe.call({
-				method: "mjfsd_v3.loom_production.events.create_dyeing_contract.get_tcs_greige_weight",
-				args: { towel_costing_sheet: row.towel_costing_sheet, item: row.item },
+				method: "mjfsd_v3.loom_production.events.create_dyeing_contract.get_tcs_yarn_basis",
+				args: { towel_costing_sheet: row.towel_costing_sheet, item: row.item, material_row: row.tcs_material_row, yarn: row.yarn_item, purpose: row.purpose },
 				callback: (r) => {
-					const g = flt(r.message);
-					if (g) {
-						const lbs = flt(row.order_qty) * (g / 1000) * 2.2046 * flt(row.ratio) / 100;
+					const g = flt((r.message || {}).greige_weight), t = flt((r.message || {}).tcs_ratio);
+					if (g && t) {
+						const lbs = flt(row.order_qty) * (g / 1000) * 2.2046 * (t / 100) * (flt(row.ratio) / 100);
 						frappe.model.set_value(cdt, cdn, "lbs", lbs);
 						finish_yarn(lbs);
 					} else finish_yarn(row.lbs);

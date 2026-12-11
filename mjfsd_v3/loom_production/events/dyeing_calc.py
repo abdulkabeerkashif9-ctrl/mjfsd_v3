@@ -36,9 +36,27 @@ def calc_lbs(ab_qty, finish_weight, uom):
 	return flt(ab_qty) * (flt(finish_weight) / 1000) * LBS_PER_KG
 
 
-def calc_yarn_lbs(order_qty, greige_weight, ratio):
-	"""Yarn Dyed lot LBS = Order Qty x (Greige Weight g / 1000) x 2.2046 x Ratio / 100"""
-	return flt(order_qty) * (flt(greige_weight) / 1000) * LBS_PER_KG * flt(ratio) / 100
+def calc_yarn_lbs(order_qty, greige_weight, tcs_ratio, row_ratio=100):
+	"""Yarn Dyed lot LBS = Order Qty x (Greige Weight g / 1000) x 2.2046 x TCS Ratio / 100 x Row Ratio / 100
+	(Row Ratio = this lot's share of the yarn, all lots of a yarn add up to 100)"""
+	return flt(order_qty) * (flt(greige_weight) / 1000) * LBS_PER_KG * flt(tcs_ratio) / 100 * flt(row_ratio) / 100
+
+
+def tcs_slot_ratio(cache, towel_costing_sheet, item_code, slot=None, yarn=None, purpose=None):
+	"""TCS ratio of the Materials line a Yarn Dyed row stands for: by the stored Materials row name, else by item + yarn + purpose."""
+	if not (towel_costing_sheet and item_code):
+		return 0.0
+	get_tcs_finish_row(cache, towel_costing_sheet, item_code)
+	tcs = cache.get(towel_costing_sheet)
+	norm = lambda v: (v or "").strip().lower()
+	mats = [m for m in (tcs.get("materials") if tcs else None) or [] if norm(m.item) == norm(item_code)]
+	if slot:
+		for m in mats:
+			if m.name == slot:
+				return flt(m.ratio)
+	same = [m for m in mats if norm(m.raw_material) == norm(yarn)]
+	same = [m for m in same if norm(m.get("for")) == norm(purpose)] or same
+	return flt(same[0].ratio) if same else 0.0
 
 
 def apply_row_details(row, tcs_row):

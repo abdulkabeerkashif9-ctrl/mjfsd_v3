@@ -3,7 +3,7 @@ from frappe.model.document import Document
 from frappe.utils import flt
 
 from mjfsd_v3.loom_production.events.create_dyeing_contract import validate_dyeing_balance, validate_yarn_dyeing_balance
-from mjfsd_v3.loom_production.events.dyeing_calc import apply_row_details, calc_yarn_lbs, get_tcs_finish_row
+from mjfsd_v3.loom_production.events.dyeing_calc import apply_row_details, calc_yarn_lbs, get_tcs_finish_row, tcs_slot_ratio
 from mjfsd_v3.loom_production.events.yarn_dyeing_batches import create_yarn_batches, release_yarn_batches
 from mjfsd_v3.loom_production.events.issue_fabric import cancel_issued_stock_entries
 
@@ -54,8 +54,11 @@ class DyeingContract(Document):
 			for row in self.items or []:
 				# LBS follows Order Qty x TCS Greige Weight x Ratio (typed LBS kept if the TCS has no greige weight)
 				finish = get_tcs_finish_row(tcs_cache, row.towel_costing_sheet, row.item) or {}
-				if flt(finish.get("greige_weight")):
-					row.lbs = calc_yarn_lbs(row.order_qty, finish["greige_weight"], row.ratio)
+				tcs_ratio = tcs_slot_ratio(
+					tcs_cache, row.towel_costing_sheet, row.item, row.get("tcs_material_row"), row.yarn_item, row.get("purpose")
+				)
+				if flt(finish.get("greige_weight")) and tcs_ratio:
+					row.lbs = calc_yarn_lbs(row.order_qty, finish["greige_weight"], tcs_ratio, row.ratio)
 				row.amount = flt(row.rate) * flt(row.lbs)
 			self.contract_amount = sum(flt(row.amount) for row in self.items or [])
 			return

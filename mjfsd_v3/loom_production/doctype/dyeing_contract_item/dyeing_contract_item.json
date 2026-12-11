@@ -37,7 +37,8 @@
   "sales_order_item",
   "towel_costing_sheet",
   "greige_batch",
-  "yarn_batch"
+  "yarn_batch",
+  "tcs_material_row"
  ],
  "fields": [
   {
@@ -280,6 +281,13 @@
    "read_only": 1,
    "no_copy": 1,
    "in_list_view": 0
+  },
+  {
+   "fieldname": "tcs_material_row",
+   "fieldtype": "Data",
+   "label": "TCS Materials Row",
+   "hidden": 1,
+   "read_only": 1
   }
  ],
  "index_web_pages_for_search": 1,
